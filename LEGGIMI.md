@@ -1,4 +1,4 @@
-# DM Companion — versione 1.0
+# DM Companion — versione 1.0.1
 
 L'app per il Dungeon Master: sessione scritta, musiche, effetti sonori e personaggi al tavolo.
 Funziona sul tablet come un'app vera (icona, schermo intero, anche senza internet).

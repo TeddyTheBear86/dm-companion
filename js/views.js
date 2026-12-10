@@ -122,7 +122,7 @@ const Views = (() => {
   function playlistPanel() {
     const pl = currentList();
     const cur = S().current.trackId;
-    return `<section class="list-panel pnl scroll" aria-label="Playlist" style="flex: 1">
+    return `<section class="list-panel pnl scroll" aria-label="Playlist">
       <div class="list-head"><strong>${pl ? esc(pl.name) : 'Playlist'}</strong><a href="#/musiche" class="muted" style="font-size: 12px">Cambia</a></div>
       ${pl && pl.tracks.length ? pl.tracks.map((t, i) => `
         <button type="button" class="track${t.id === cur ? ' now' : ''}" data-action="play-track" data-pl="${pl.id}" data-id="${t.id}">
@@ -184,11 +184,11 @@ const Views = (() => {
       </section>
 
       <section class="pnl" aria-label="Brani">
-        ${sel ? `<div class="row" style="gap: 14px">
+        ${sel ? `<div class="tracks-head">
           <span class="swatch" style="width: 60px; height: 60px; border-radius: 14px; background: ${t[0]}; color: ${t[1]}">${icon('music', 30, 1.6)}</span>
           <div class="grow"><div class="cap">Playlist</div><h2 class="h-serif ellipsis" style="font-size: 28px">${esc(sel.name)}</h2></div>
           <button type="button" class="icon-btn boxed" data-action="edit-pl" aria-label="Modifica playlist">${icon('edit', 20)}</button>
-          <a class="btn" href="#/impostazioni/musica">${icon('plus', 18)} Aggiungi brani</a>
+          <a class="btn" href="#/impostazioni/musica" aria-label="Aggiungi brani">${icon('plus', 18)}<span class="lbl">Aggiungi brani</span></a>
         </div>
         <div class="scroll" id="track-list" style="flex: 1; display: flex; flex-direction: column; gap: 6px">
           ${sel.tracks.length ? sel.tracks.map((tr, i) => `
@@ -196,7 +196,7 @@ const Views = (() => {
               <button type="button" class="main" data-action="play-track" data-pl="${sel.id}" data-id="${tr.id}">
                 <span class="n">${i + 1}</span><span class="t-title ellipsis">${esc(tr.title)}</span>
                 <span class="src ${tr.src === 'yt' ? 'yt' : 'local'}">${tr.src === 'yt' ? 'YouTube' : 'Locale'}</span>
-                <span class="muted" style="font-size: 13px; width: 44px; text-align: right">${esc(tr.dur || '')}</span>
+                <span class="muted dur" style="font-size: 13px; width: 44px; text-align: right">${esc(tr.dur || '')}</span>
               </button>
               <span class="icon-btn handle" data-handle="${tr.id}" aria-label="Trascina per spostare" role="img">${icon('grip', 20, 3)}</span>
               <button type="button" class="icon-btn" data-action="rm-track" data-id="${tr.id}" aria-label="Togli ${esc(tr.title)} dalla playlist">${icon('x', 18)}</button>
@@ -269,8 +269,8 @@ const Views = (() => {
           </div>
           <p>Scegli i file audio dalla memoria del tablet: vengono copiati nell'app e restano disponibili senza internet.</p>
           <div class="formats"><span>MP3</span><span>M4A</span><span>OGG</span><span>WAV</span><span>FLAC</span></div>
-          <div class="row" style="align-items: flex-end; margin-top: auto">
-            <label class="field grow"><span>Aggiungi alla playlist</span><select class="input" data-input="import-target">${plOptions(target)}</select></label>
+          <div class="wrap-row" style="margin-top: auto">
+            <label class="field"><span>Aggiungi alla playlist</span><select class="input" data-input="import-target">${plOptions(target)}</select></label>
             <label class="btn primary">Scegli file<input type="file" accept="audio/*" multiple data-input="import-files" class="sr"></label>
           </div>
         </div>
@@ -280,9 +280,9 @@ const Views = (() => {
             <div class="grow"><h2 class="h-serif" style="font-size: 22px">Link YouTube</h2><div style="font-size: 12px; color: #e0a030; font-weight: 600">Serve internet</div></div>
           </div>
           <p>Incolla il link di un video o di una playlist: si ascolta in streaming con il player ufficiale di YouTube.</p>
-          <div class="row" style="align-items: flex-end"><label class="field grow"><span>Link</span><input class="input" id="yt-url" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…"></label><label class="field" style="width: 42%"><span>Titolo (facoltativo)</span><input class="input" id="yt-name" maxlength="60" placeholder="Es. Battaglia epica"></label></div>
-          <div class="row" style="align-items: flex-end; margin-top: auto">
-            <label class="field grow"><span>Aggiungi alla playlist</span><select class="input" data-input="import-target">${plOptions(target)}</select></label>
+          <div class="wrap-row"><label class="field"><span>Link</span><input class="input" id="yt-url" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…"></label><label class="field"><span>Titolo (facoltativo)</span><input class="input" id="yt-name" maxlength="60" placeholder="Es. Battaglia epica"></label></div>
+          <div class="wrap-row" style="margin-top: auto">
+            <label class="field"><span>Aggiungi alla playlist</span><select class="input" data-input="import-target">${plOptions(target)}</select></label>
             <button type="button" class="btn" data-action="add-yt" style="background: var(--red); border-color: var(--red); color: var(--ink)">Aggiungi link</button>
           </div>
         </div>
