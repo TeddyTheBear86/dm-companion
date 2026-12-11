@@ -1,4 +1,4 @@
-# DM Companion — versione 2.1
+# DM Companion — versione 2.1.1
 
 L'app per il Dungeon Master: campagne e one shot, sessioni scritte con i bottoni scorciatoia, PNG generati al volo, la galassia dei collegamenti, il combattimento, musiche ed effetti sonori.
 Funziona sul tablet come un'app vera (icona, schermo intero, anche senza internet), in orizzontale e in verticale.

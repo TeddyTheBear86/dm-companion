@@ -22,6 +22,7 @@
       <div class="field"><span>Lingua</span><div class="muted" style="font-size: 14px">Italiano</div></div>
       ${toggle('awake', 'Schermo sempre acceso', 'Il tablet non si spegne mentre l’app è aperta')}
       ${toggle('confirm', 'Chiedi conferma prima di eliminare', 'Le eliminazioni richiedono un secondo tocco')}
+      <div class="field"><span>Versione dell'app</span><div style="font-size: 14px"><strong>${APP_VERSION}</strong> <span class="muted">· se dopo un aggiornamento vedi ancora il numero vecchio, chiudi e riapri l'app</span></div></div>
     </div>`;
   }
 

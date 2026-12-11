@@ -1,4 +1,5 @@
 /* Nucleo dell'app: navigazione, azioni, finestre, avvisi */
+const APP_VERSION = '2.1.1';
 const App = (() => {
   const S = () => Store.s;
   const viewEl = document.getElementById('view');

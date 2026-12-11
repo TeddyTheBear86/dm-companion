@@ -1,5 +1,5 @@
 /* Service worker: rende l'app disponibile anche senza internet */
-const VERSION = 'dmc-v2.1.0';
+const VERSION = 'dmc-v2.1.1';
 const SHELL = [
   './',
   'index.html',
@@ -29,8 +29,14 @@ const SHELL = [
   'icons/apple-touch-icon.png'
 ];
 
+// I file vengono sempre scaricati freschi (senza la cache del browser):
+// così un aggiornamento caricato su GitHub arriva subito sul tablet.
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(VERSION)
+      .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -40,6 +46,22 @@ self.addEventListener('activate', (e) => {
       .then(() => self.clients.claim())
   );
 });
+
+// Prima prova la rete (al massimo 4 secondi), altrimenti usa la copia salvata: funziona anche senza internet
+function fresh(req, key) {
+  return caches.open(VERSION).then((c) => new Promise((resolve) => {
+    let done = false;
+    const fallback = () => c.match(key || req, { ignoreSearch: true }).then((hit) => hit || (req.mode === 'navigate' ? c.match('index.html') : null));
+    const timer = setTimeout(() => { fallback().then((hit) => { if (hit && !done) { done = true; resolve(hit); } }); }, 4000);
+    fetch(req, { cache: 'no-cache' }).then((res) => {
+      if (res.ok && res.type === 'basic') c.put(key || req, res.clone());
+      if (!done) { done = true; clearTimeout(timer); resolve(res); }
+    }).catch(() => {
+      clearTimeout(timer);
+      fallback().then((hit) => { if (!done) { done = true; resolve(hit || Response.error()); } });
+    });
+  }));
+}
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
@@ -60,17 +82,5 @@ self.addEventListener('fetch', (e) => {
 
   // Solo i file dell'app (YouTube e altri siti passano direttamente)
   if (url.origin !== self.location.origin) return;
-
-  if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).catch(() => caches.match('index.html')));
-    return;
-  }
-  // Risponde subito con la copia salvata e intanto scarica l'eventuale versione nuova
-  e.respondWith(
-    caches.open(VERSION).then(async (c) => {
-      const hit = await c.match(req);
-      const net = fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; }).catch(() => hit);
-      return hit || net;
-    })
-  );
+  e.respondWith(fresh(req, req.mode === 'navigate' ? 'index.html' : null));
 });
