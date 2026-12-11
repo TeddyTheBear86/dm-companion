@@ -1,5 +1,5 @@
 /* Service worker: rende l'app disponibile anche senza internet */
-const VERSION = 'dmc-v2.1.1';
+const VERSION = 'dmc-v2.3.1';
 const SHELL = [
   './',
   'index.html',
@@ -18,6 +18,7 @@ const SHELL = [
   'js/views/editor.js',
   'js/views/game.js',
   'js/views/galaxy.js',
+  'js/views/luoghi.js',
   'js/views/png.js',
   'js/views/combat.js',
   'js/views/music.js',

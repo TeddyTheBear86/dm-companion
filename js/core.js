@@ -1,5 +1,5 @@
 /* Nucleo dell'app: navigazione, azioni, finestre, avvisi */
-const APP_VERSION = '2.1.1';
+const APP_VERSION = '2.3.1';
 const App = (() => {
   const S = () => Store.s;
   const viewEl = document.getElementById('view');
@@ -14,6 +14,8 @@ const App = (() => {
   let route = { name: 'home', params: [], hash: '#/home' };
   let cleanup = null;
   const app = { editingPads: false, importTarget: null, draft: null, suppressClick: false };
+  // la pagina aperta in questo momento (getter vero: Object.assign ne copierebbe solo il valore iniziale)
+  Object.defineProperty(app, 'current', { get: () => route, enumerable: true });
 
   /* ---------- avvisi ---------- */
   let toastT = null;
@@ -199,7 +201,6 @@ const App = (() => {
     onInput(obj) { Object.assign(inputs, obj); },
     onChange(obj) { Object.assign(changes, obj); },
     onDown(fn) { downs.push(fn); },
-    get current() { return route; },
     start() {
       applyTheme();
       keepAwake();

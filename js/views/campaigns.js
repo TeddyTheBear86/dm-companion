@@ -4,6 +4,7 @@
   const COLORS = ['amber', 'red', 'green', 'blue', 'purple'];
   const SYMBOLS = ['skull', 'crown', 'ship', 'tree', 'flame', 'mountain', 'castle', 'eye', 'moon', 'map'];
   let tab = 'attive';
+  let editCamps = false;
   let editSessions = false;
   let editShots = false;
   let chap = 'Tutte';
@@ -19,19 +20,23 @@
     render() {
       const list = S().campaigns.filter((c) => (tab === 'attive' ? !c.archived : c.archived));
       const nA = S().campaigns.filter((c) => !c.archived).length, nC = S().campaigns.length - nA;
-      return `<div class="page">
-        ${App.header({ cap: 'Home', title: 'Campagne', fallback: '#/home', right: `
-          <div class="seg" role="group" aria-label="Filtro">
+      return `<div class="page${editCamps ? ' wiggling' : ''}">
+        ${App.header({ cap: 'Home', title: 'Campagne', fallback: '#/home', right: editCamps
+          ? `<span class="muted" style="font-size: 13px">Tocca × per eliminare una campagna</span><button type="button" class="btn primary" data-action="camps-done">Fatto</button>`
+          : `<div class="seg" role="group" aria-label="Filtro">
             <button type="button" data-action="camp-tab" data-t="attive" aria-pressed="${tab === 'attive'}">Attive · ${nA}</button>
             <button type="button" data-action="camp-tab" data-t="concluse" aria-pressed="${tab === 'concluse'}">Concluse · ${nC}</button>
           </div>
+          ${list.length ? `<button type="button" class="icon-btn boxed" data-action="camps-wiggle" aria-label="Elimina campagne" title="Elimina campagne">${icon('trash', 20)}</button>` : ''}
           <a class="btn primary" href="#/nuova-campagna">${icon('plus', 18)} Nuova campagna</a>` })}
         <div class="card-grid scroll">
-          ${list.length ? list.map((c) => {
+          ${list.length ? list.map((c, i) => {
             const t = TINTS[c.color] || TINTS.amber;
             const next = c.sessions.find((s) => s.status === 'next');
             const chapter = c.chapters[c.chapters.length - 1] || '';
-            return `<a class="camp-card pnl" href="#/campagna/${c.id}">
+            const tag = editCamps ? 'div' : 'a';
+            return `<${tag} class="camp-card pnl${editCamps ? ' jiggle' : ''}" ${editCamps ? `style="animation-delay: ${(i % 3) * -0.09}s"` : `href="#/campagna/${c.id}" data-long="camps-wiggle"`}>
+              ${editCamps ? `<button type="button" class="del-x" data-action="camp-ask-delete" data-cid="${c.id}" aria-label="Elimina la campagna ${esc(c.title)}">×</button>` : ''}
               <div class="camp-art" style="background: ${t[0]}; color: ${t[1]}">${sym(c.icon, 84, 1.2)}
                 <span class="chip" style="position: absolute; top: 14px; left: 14px; background: var(--bg); color: ${t[1]}">${esc(c.system)}</span>
                 ${c.archived ? `<span class="chip" style="position: absolute; top: 14px; right: 14px; background: var(--bg); color: var(--green)">Conclusa</span>` : ''}
@@ -45,7 +50,7 @@
                   <span style="color: ${t[1]}">${icon('arrow', 22)}</span>
                 </div>
               </div>
-            </a>`;
+            </${tag}>`;
           }).join('') : `<div class="empty pnl" style="grid-column: 1 / -1">${tab === 'attive' ? 'Nessuna campagna attiva. Creane una con «Nuova campagna».' : 'Nessuna campagna conclusa.'}</div>`}
         </div>
       </div>`;
@@ -141,8 +146,8 @@
         <div class="field"><span>Simbolo</span><div class="icon-row">${SYMBOLS.map((x) => `<button type="button" class="icon-pick" data-action="dlg-pick" data-k="icon" data-v="${x}" aria-pressed="${x === c.icon}" aria-label="${x}">${icon(x, 22, 1.6)}</button>`).join('')}</div></div>
       </div>
       <div class="dlg-actions">
-        <button type="button" class="btn danger" data-action="camp-archive" data-cid="${c.id}" style="margin-right: auto">${c.archived ? 'Riapri campagna' : 'Archivia'}</button>
-        ${c.archived ? `<button type="button" class="btn danger" data-action="camp-delete" data-cid="${c.id}">Elimina</button>` : ''}
+        <button type="button" class="btn" data-action="camp-archive" data-cid="${c.id}">${c.archived ? 'Riapri campagna' : 'Archivia'}</button>
+        <button type="button" class="btn danger" data-action="camp-ask-delete" data-cid="${c.id}" style="margin-right: auto">${icon('trash', 16)} Elimina</button>
         <button type="button" class="btn" data-action="dlg-close">Annulla</button>
         <button type="button" class="btn primary" data-action="camp-save" data-cid="${c.id}">Salva</button>
       </div>`);
@@ -193,10 +198,29 @@
       c.archived = !c.archived; Store.save(); App.closeDialog(); App.render();
       App.toast(c.archived ? 'Campagna archiviata: la trovi tra le Concluse' : 'Campagna riaperta');
     },
+    'camps-wiggle': () => { editCamps = true; App.render(); },
+    'camps-done': () => { editCamps = false; App.render(); },
+    'camp-ask-delete': (el) => {
+      const c = Store.campaign(el.dataset.cid); if (!c) return;
+      const pngs = c.world.entities.filter((e) => e.type === 'png').length;
+      App.openDialog(`<h2>Eliminare «${esc(c.title)}»?</h2><div class="dlg-body">
+        <p style="margin: 0; line-height: 1.5">Spariscono tutta la campagna e quello che contiene:</p>
+        <ul class="del-list"><li><strong>${c.sessions.length}</strong> sessioni con i loro testi</li><li>la galassia con <strong>${c.world.entities.length}</strong> elementi (di cui ${pngs} PNG)</li><li><strong>${c.pcs.length}</strong> giocatori</li></ul>
+        <p class="muted" style="margin: 0; font-size: 13px">Per qualche secondo potrai ancora toccare «Annulla». Se vuoi solo toglierla di mezzo, usa «Archivia»: la ritrovi tra le Concluse.</p></div>
+        <div class="dlg-actions"><button type="button" class="btn" data-action="dlg-close">Annulla</button>
+        <button type="button" class="btn danger-fill" data-action="camp-delete" data-cid="${c.id}">${icon('trash', 16)} Elimina per sempre</button></div>`);
+    },
     'camp-delete': (el) => {
-      if (!App.confirmTap(el, 'Eliminare per sempre?')) return;
-      S().campaigns = S().campaigns.filter((c) => c.id !== el.dataset.cid);
-      Store.save(); App.closeDialog(); App.go('#/campagne');
+      const i = S().campaigns.findIndex((c) => c.id === el.dataset.cid);
+      if (i < 0) return;
+      const [c] = S().campaigns.splice(i, 1);
+      const before = { lastPlay: S().lastPlay, curCampaign: S().curCampaign, combat: S().combat };
+      if (S().lastPlay && S().lastPlay.cid === c.id) S().lastPlay = null;
+      if (S().curCampaign === c.id) S().curCampaign = (S().campaigns.find((x) => !x.archived) || S().campaigns[0] || {}).id || null;
+      if (S().combat && S().combat.own === 'c:' + c.id) S().combat = null;
+      Store.save(); App.closeDialog();
+      if (App.current.name === 'campagna') App.go('#/campagne'); else App.render();
+      App.toast(`Campagna «${c.title}» eliminata`, { ms: 7000, undo: () => { S().campaigns.splice(i, 0, c); Object.assign(S(), before); Store.save(); App.render(); } });
     }
   });
 
@@ -296,5 +320,5 @@
     }
   });
   // usciti dalla pagina: niente più "tremolio"
-  window.addEventListener('hashchange', () => { editSessions = false; editShots = false; });
+  window.addEventListener('hashchange', () => { editSessions = false; editShots = false; editCamps = false; });
 })();

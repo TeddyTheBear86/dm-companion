@@ -148,6 +148,17 @@ const Store = (() => {
   // 2.1: giocatori con nome reale e razza, anche nelle one shot
   const fixPc = (p) => { if (p.player === undefined) p.player = ''; if (p.race === undefined) p.race = ''; if (p.cls === undefined) p.cls = ''; };
   state.campaigns.forEach((c) => { c.pcs = c.pcs || []; c.pcs.forEach(fixPc); });
+  // 2.3: mappe e luoghi di ogni campagna
+  state.campaigns.forEach((c) => {
+    if (c.places) return;
+    c.places = { maps: [], info: {} };
+    if (c.id === 'c-valdren') {
+      c.places.maps.push({ id: 'm-sample', name: 'Valdren e dintorni', sample: true, ar: 900 / 700, pins: [
+        { id: 'p1', x: 40, y: 51, place: 'val' }, { id: 'p2', x: 56, y: 62, place: 'pal' }, { id: 'p3', x: 72, y: 82, place: 'cri' }] });
+      Object.assign(c.places.info, { val: { kind: 'citta', parent: null }, pal: { kind: 'regione', parent: null }, cri: { kind: 'dungeon', parent: 'pal' },
+        sal: { kind: 'dungeon', parent: 'cri' }, boc: { kind: 'locanda', parent: 'val' }, tem: { kind: 'tempio', parent: 'val' } });
+    }
+  });
   state.oneshots.forEach((o) => { delete o.players; o.pcs = o.pcs || []; o.pcs.forEach(fixPc); });
   if (state.combat && state.combat.cid && !state.combat.own) state.combat.own = 'c:' + state.combat.cid;
   if (!state.lastPlay) {

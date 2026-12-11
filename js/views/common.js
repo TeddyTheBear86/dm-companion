@@ -4,6 +4,7 @@ const Views = (() => {
   const NAV = [
     ['home', 'Home', '#/home', 'home'],
     ['gioco', 'Avventura', '#/gioco', 'book'],
+    ['luoghi', 'Luoghi', '#/luoghi', 'pin'],
     ['png', 'PNG', '#/png', 'users'],
     ['musiche', 'Musiche', '#/musiche', 'music'],
     ['combattimento', 'Combattimento', '#/combattimento', 'swords'],

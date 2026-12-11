@@ -134,7 +134,7 @@
     return `<div class="opt-grid">
       <div class="opt pnl">
         <div class="row" style="gap: 12px"><span class="swatch" style="width: 48px; height: 48px; border-radius: 12px; background: var(--t-green); color: var(--green)">${icon('download', 24, 1.8)}</span>
-          <div class="grow"><h2 class="h-serif" style="font-size: 22px">Backup leggero</h2><div class="muted" style="font-size: 12px">Testi, PNG, galassia, playlist e impostazioni · senza audio</div></div></div>
+          <div class="grow"><h2 class="h-serif" style="font-size: 22px">Backup leggero</h2><div class="muted" style="font-size: 12px">Testi, PNG, galassia, luoghi, playlist e impostazioni · senza audio né immagini</div></div></div>
         ${toggle('autoBackup', 'Copia automatica nel tablet', 'Qualche minuto dopo ogni modifica l’app salva una copia di sicurezza (tiene le ultime 5)')}
         <div class="muted" style="font-size: 13px">${last ? 'Ultima copia automatica: ' + new Date(last).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Nessuna copia automatica ancora.'}</div>
         ${autos.length ? `<div class="bk-list">${autos.map((b) => `<div class="lib-row"><span class="grow" style="font-size: 14px">${new Date(b.date).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span><span class="muted" style="font-size: 12px">${(b.size / 1024).toFixed(0)} KB</span>
@@ -144,7 +144,7 @@
       </div>
       <div class="opt pnl">
         <div class="row" style="gap: 12px"><span class="swatch" style="width: 48px; height: 48px; border-radius: 12px; background: var(--t-amber); color: var(--amber)">${icon('folder', 24, 1.8)}</span>
-          <div class="grow"><h2 class="h-serif" style="font-size: 22px">Backup completo</h2><div class="muted" style="font-size: 12px">Tutto, compresi musiche ed effetti</div></div></div>
+          <div class="grow"><h2 class="h-serif" style="font-size: 22px">Backup completo</h2><div class="muted" style="font-size: 12px">Tutto, compresi musiche, effetti e immagini dei luoghi</div></div></div>
         <p>Si fa a mano ogni tanto e viene salvato nei Download del tablet.</p>
         <div class="row" style="justify-content: space-between"><span class="cap">Peso stimato</span><strong id="bk-size">…</strong></div>
         <div class="wrap-row" style="margin-top: auto">
@@ -239,6 +239,12 @@
     const ids = new Set();
     S().playlists.forEach((p) => p.tracks.forEach((t) => t.fileId && ids.add(t.fileId)));
     S().banks.forEach((b) => b.pads.forEach((p) => p && p.fileId && ids.add(p.fileId)));
+    // mappe, foto e planimetrie dei luoghi
+    [...S().campaigns, ...S().oneshots].forEach((c) => {
+      if (!c.places) return;
+      c.places.maps.forEach((m) => m.fileId && ids.add(m.fileId));
+      Object.values(c.places.info).forEach((i) => { if (i.ext) ids.add(i.ext); if (i.plan) ids.add(i.plan); });
+    });
     return [...ids];
   }
   async function fullSize() {

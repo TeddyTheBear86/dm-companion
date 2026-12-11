@@ -1,7 +1,21 @@
-# DM Companion — versione 2.1.1
+# DM Companion — versione 2.3.1
 
 L'app per il Dungeon Master: campagne e one shot, sessioni scritte con i bottoni scorciatoia, PNG generati al volo, la galassia dei collegamenti, il combattimento, musiche ed effetti sonori.
 Funziona sul tablet come un'app vera (icona, schermo intero, anche senza internet), in orizzontale e in verticale.
+
+## Novità della 2.3
+
+- **Luoghi** (nuova voce nella barra in basso): carica le mappe del tuo mondo, ingrandiscile con due dita e segna i punti di interesse. Crea città e regioni e, dentro, i luoghi importanti (locande, negozi, templi, dungeon…), ognuno con descrizione, foto dell'esterno e planimetria.
+- Anche le **one shot** hanno i loro luoghi e le loro mappe: apri la one shot e tocca «Luoghi». Restano solo lì, senza galassia.
+- Ogni luogo di una campagna compare anche nella **galassia**, collegato con «si trova in»; dalla galassia «Apri nei Luoghi» porta alla sua scheda.
+- Le immagini restano nel tablet e finiscono nel **backup completo** (non in quello leggero).
+- Galassia: il popup del nuovo elemento è più semplice, senza segreto e senza legami pronti.
+
+## Novità della 2.2
+
+- **Eliminare una campagna**: nella pagina Campagne tocca il cestino (o tieni premuta una campagna) e poi la ×, oppure da «Modifica campagna» › «Elimina». Prima di cancellare l'app ti dice cosa sparisce, e per qualche secondo puoi ancora toccare «Annulla».
+- **Galassia**: la finestra «Nuovo elemento» cambia secondo il tipo (PNG, luogo, fazione, oggetto, mistero, creatura): domande diverse, un campo «solo DM» per segreti e verità, e legami già pronti da toccare (es. «si trova in» per i luoghi, «posseduto da» per gli oggetti).
+- Corretta la modifica dei pad nella pagina Musiche.
 
 ## Novità della 2.1
 

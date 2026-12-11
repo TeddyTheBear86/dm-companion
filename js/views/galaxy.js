@@ -124,18 +124,22 @@
     const col = typeColor(sel), pg = sel.png;
     return `<div class="row" style="gap: 12px">
         <span style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; background: ${col}; box-shadow: 0 0 18px ${col}"></span>
-        <div class="grow" style="min-width: 0"><div class="cap" style="color: ${col}">${esc(T()[sel.type][0])}${sel.dead ? ' · deceduto' : ''}</div>
+        <div class="grow" style="min-width: 0"><div class="cap" style="color: ${col}">${esc(ONE[sel.type] || T()[sel.type][0])}${sel.dead ? ' · deceduto' : ''}</div>
           <div class="h-serif" style="font-size: 25px; line-height: 1.15; ${sel.dead ? 'text-decoration: line-through' : ''}">${esc(sel.name)}</div></div>
         <button type="button" class="icon-btn" data-action="gx-desel" aria-label="Chiudi scheda">${icon('x', 20)}</button>
       </div>
-      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: var(--soft)">${esc(sel.desc || 'Nessuna nota.')}</p>
+      ${sel.desc ? `<div><div class="cap">${esc(F(sel.type).desc[0])}</div><p style="margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--soft)">${esc(sel.desc)}</p></div>` : '<p class="muted" style="margin: 0; font-size: 14px">Nessuna nota: tocca «Modifica» per aggiungerne.</p>'}
+      ${sel.secret ? `<div class="gx-secret">${icon('lock', 14)}<div><div class="cap">${esc(F(sel.type).secret[0])}</div><div style="font-size: 14px; line-height: 1.45; margin-top: 2px">${esc(sel.secret)}</div></div></div>` : ''}
       ${sel.type === 'png' ? `<div class="gx-png"><div class="cap" style="color: var(--amber)">Scheda PNG</div>
         <div style="font-size: 14px; font-weight: 600">${pg ? esc((CL()[pg.cat] || 'PNG') + ' · ' + pg.race + ' · ' + pg.age + ' anni') : 'Scheda PNG da completare'}</div>
         <div class="muted" style="font-size: 13px">${pg ? esc(pg.shop) : 'Apri la scheda e scegli il mestiere: il nome e i collegamenti restano.'}</div>
         <button type="button" class="btn primary small" data-action="gx-openpng" data-id="${sel.id}" style="align-self: flex-start">Apri scheda PNG →</button></div>` : ''}
+      ${sel.type === 'luogo' ? `<div class="gx-place"><div class="cap" style="color: var(--green)">Scheda del luogo</div>
+        <div class="muted" style="font-size: 13px">Foto, planimetria e posizione sulla mappa sono nella pagina Luoghi.</div>
+        <button type="button" class="btn small" data-action="gx-openplace" data-id="${sel.id}" style="align-self: flex-start; border-color: var(--green)">Apri nei Luoghi →</button></div>` : ''}
       <div class="gx-list"><div class="cap">Collegamenti · ${ls ? W().links.filter((l) => l[0] === sel.id || l[1] === sel.id).length : 0}</div>${ls || '<div class="muted" style="font-size: 14px">Ancora nessun collegamento.</div>'}</div>
       <div class="row" style="margin-top: auto; gap: 8px">
-        <button type="button" class="btn grow" data-action="gx-edit">Modifica note</button>
+        <button type="button" class="btn grow" data-action="gx-edit">${icon('edit', 16)} Modifica</button>
         <button type="button" class="btn grow dashed" data-action="gx-link" style="color: var(--amber)">+ Collega</button>
       </div>`;
   }
@@ -261,13 +265,36 @@
   function zoom(f) { const v = G.v; v.scale = Math.max(0.4, Math.min(2.5, v.scale * f)); v.panX *= f; v.panY *= f; rebuild(); }
 
   /* ---------- finestre ---------- */
-  function typePicker(cur) {
-    return `<div class="field"><span>Tipo</span><div class="row" style="gap: 6px; flex-wrap: wrap">${Object.keys(T()).map((k) => `<button type="button" class="pill" data-action="dlg-pick" data-k="type" data-v="${k}" aria-pressed="${k === cur}"><span class="dot" style="background: ${T()[k][1]}"></span>${esc(T()[k][0])}</button>`).join('')}</div></div>`;
+  const F = (type) => DATA.FORMS[type] || DATA.FORMS.png;
+  const ONE = { pg: 'Personaggio', png: 'PNG', luogo: 'Luogo', fazione: 'Fazione', oggetto: 'Oggetto', mistero: 'Mistero', creatura: 'Creatura' };
+  function relChips(type) {
+    return `<div class="rel-chips">${F(type).rels.map((r) => `<button type="button" class="pill" data-action="gx-rel" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div>`;
   }
-  function targetSelect(exclude, label) {
+  function targetOptions(exclude, cur) {
     const opts = W().entities.filter((e) => e.id !== exclude).map((e) => [e.id, e.name + ' (' + T()[e.type][0] + ')']).sort((a, b) => a[1].localeCompare(b[1]));
-    return `<label class="field"><span>${label}</span><select class="input" id="dlg-target"><option value="">— nessuno —</option>${opts.map(([id, n]) => `<option value="${id}"${id === G.v.sel && !exclude ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-      <label class="field"><span>Relazione</span><input class="input" id="dlg-rel" placeholder="Es. alleato di, cerca, nasconde…" maxlength="40"></label>`;
+    return `<option value="">— nessuno —</option>${opts.map(([id, n]) => `<option value="${id}"${id === cur ? ' selected' : ''}>${esc(n)}</option>`).join('')}`;
+  }
+  // finestra di un elemento: i campi cambiano col tipo (mode: 'new' | 'edit')
+  function entityDialog(mode, v) {
+    const f = F(v.type), e = mode === 'edit' ? ent(G.v.sel) : null;
+    App.draft = { mode, type: v.type };
+    App.openDialog(`<h2>${mode === 'new' ? 'Nuovo elemento' : 'Modifica ' + esc(v.type === 'png' ? 'PNG' : ONE[v.type].toLowerCase())}</h2><div class="dlg-body">
+      <div class="field"><span>Tipo</span><div class="row" style="gap: 6px; flex-wrap: wrap">${Object.keys(T()).map((k) => `<button type="button" class="pill" data-action="gx-ftype" data-v="${k}" aria-pressed="${k === v.type}"><span class="dot" style="background: ${T()[k][1]}"></span>${esc(ONE[k])}</button>`).join('')}</div></div>
+      <label class="field"><span>Nome</span><input class="input" id="dlg-name" value="${esc(v.name || '')}" placeholder="${esc(f.name)}" maxlength="50" autocomplete="off"></label>
+      <label class="field"><span>${esc(f.desc[0])}</span><textarea class="input area" id="dlg-desc" rows="3" placeholder="${esc(f.desc[1])}">${esc(v.desc || '')}</textarea></label>
+
+      ${v.type === 'png' && mode === 'edit' ? `<label class="check"><input type="checkbox" id="dlg-dead"${v.dead ? ' checked' : ''}> Deceduto</label>` : ''}
+      ${mode === 'new' ? `<div class="form2"><label class="field"><span>${esc(f.link)}</span><select class="input" id="dlg-target">${targetOptions(null, v.target)}</select></label>
+      <label class="field"><span>${esc(f.rel)}</span><input class="input" id="dlg-rel" value="${esc(v.rel || '')}" placeholder="${esc(f.relPh)}" maxlength="40" autocomplete="off"></label></div>` : ''}
+    </div><div class="dlg-actions">
+      ${mode === 'edit' ? '<button type="button" class="btn danger" data-action="gx-del" style="margin-right: auto">Elimina elemento</button>' : ''}
+      <button type="button" class="btn" data-action="dlg-close">Annulla</button>
+      <button type="button" class="btn primary" data-action="${mode === 'new' ? 'gx-create' : 'gx-save'}">${mode === 'new' ? 'Crea' : 'Salva'}</button></div>`, 'wide');
+    if (mode === 'new' && !v.name) setTimeout(() => { const i = App.dialog && App.dialog.querySelector('#dlg-name'); if (i) i.focus(); }, 60);
+  }
+  function readForm() {
+    const q = (id) => { const el = App.dialog && App.dialog.querySelector('#' + id); return el ? (el.type === 'checkbox' ? el.checked : el.value) : undefined; };
+    return { name: q('dlg-name'), desc: q('dlg-desc'), secret: q('dlg-secret'), target: q('dlg-target'), rel: q('dlg-rel'), dead: q('dlg-dead') };
   }
   function addLink(a, b, rel) {
     if (!b || a === b) return false;
@@ -295,6 +322,7 @@
     },
     'gx-zoom': (el) => zoom(+el.dataset.f),
     'gx-center': () => { Object.assign(G.v, { scale: 1, panX: 0, panY: 0, sel: null }); heat(0.4); rebuild(); refreshSide(); },
+    'gx-openplace': (el) => { try { sessionStorage.setItem('dmc-place-focus', el.dataset.id); sessionStorage.setItem('dmc-place-owner', 'c:' + G.c.id); } catch (e) {} S().curCampaign = G.c.id; Store.save(); App.go('#/luoghi'); },
     'gx-openpng': (el) => { try { sessionStorage.setItem('dmc-focus', el.dataset.id); } catch (e) {} S().curCampaign = G.c.id; Store.save(); App.go('#/png'); },
     'gx-unlink': (el) => {
       const L = W().links, i = L.findIndex((l) => l[0] === el.dataset.a && l[1] === el.dataset.b);
@@ -303,48 +331,43 @@
       const w = W();
       App.toast('Collegamento tolto', { undo: () => { w.links.splice(i, 0, l); Store.save(); if (G) changed(); } });
     },
-    'gx-new': () => {
-      App.draft = { type: 'png' };
-      App.openDialog(`<h2>Nuovo elemento</h2><div class="dlg-body">
-        <label class="field"><span>Nome</span><input class="input" id="dlg-name" placeholder="Es. Il fabbro Hilda" maxlength="50"></label>
-        ${typePicker('png')}
-        <label class="field"><span>Note</span><textarea class="input area" id="dlg-desc" rows="3" placeholder="Chi è, cosa vuole, cosa sa…"></textarea></label>
-        ${targetSelect(null, 'Collega subito a (facoltativo)')}
-      </div><div class="dlg-actions"><button type="button" class="btn" data-action="dlg-close">Annulla</button><button type="button" class="btn primary" data-action="gx-create">Crea</button></div>`);
+    'gx-new': () => entityDialog('new', { type: 'png', target: G.v.sel || '' }),
+    'gx-ftype': (el) => {
+      const v = readForm(); v.type = el.dataset.v;
+      if (App.draft.mode === 'edit') { const e = ent(G.v.sel); if (e) v.dead = v.dead ?? e.dead; }
+      entityDialog(App.draft.mode, v);
+    },
+    'gx-rel': (el) => {
+      const i = App.dialog.querySelector('#dlg-rel'); if (!i) return;
+      i.value = el.dataset.v;
+      App.dialog.querySelectorAll('[data-action="gx-rel"]').forEach((b) => b.setAttribute('aria-pressed', b === el));
     },
     'gx-create': () => {
-      const name = App.val('dlg-name').trim();
+      const v = readForm(), name = (v.name || '').trim();
       if (!name) { const i = App.dialog.querySelector('#dlg-name'); i.classList.add('err'); i.focus(); return; }
-      const type = (App.draft && App.draft.type) || 'png';
+      const type = App.draft.type || 'png';
       const id = 'x' + Store.uid();
-      W().entities.push({ id, type, name, desc: App.val('dlg-desc').trim() || 'Nessuna nota ancora.' });
-      const target = App.val('dlg-target');
-      const base = target && G.v.P[target] ? G.v.P[target] : { x: -G.v.panX / G.v.scale, y: -G.v.panY / G.v.scale };
+      const e = { id, type, name, desc: (v.desc || '').trim() };
+      if ((v.secret || '').trim()) e.secret = v.secret.trim();
+      W().entities.push(e);
+      const base = v.target && G.v.P[v.target] ? G.v.P[v.target] : { x: -G.v.panX / G.v.scale, y: -G.v.panY / G.v.scale };
       G.v.P[id] = { x: base.x + 40, y: base.y + 30, vx: 0, vy: 0, fixed: false };
-      addLink(id, target, App.val('dlg-rel'));
+      addLink(id, v.target, v.rel);
       G.v.hidden[type] = false; G.v.sel = id; heat(0.6);
       App.closeDialog(); changed();
       if (type === 'png') App.toast('PNG aggiunto: lo trovi anche nella pagina PNG, da completare');
     },
     'gx-edit': () => {
       const e = ent(G.v.sel); if (!e) return;
-      App.draft = { type: e.type };
-      App.openDialog(`<h2>Modifica note</h2><div class="dlg-body">
-        <label class="field"><span>Nome</span><input class="input" id="dlg-name" value="${esc(e.name)}" maxlength="50"></label>
-        ${typePicker(e.type)}
-        <label class="field"><span>Note</span><textarea class="input area" id="dlg-desc" rows="4">${esc(e.desc || '')}</textarea></label>
-        ${e.type === 'png' ? `<label class="check"><input type="checkbox" id="dlg-dead"${e.dead ? ' checked' : ''}> Deceduto</label>` : ''}
-      </div><div class="dlg-actions">
-        <button type="button" class="btn danger" data-action="gx-del" style="margin-right: auto">Elimina elemento</button>
-        <button type="button" class="btn" data-action="dlg-close">Annulla</button><button type="button" class="btn primary" data-action="gx-save">Salva</button></div>`);
+      entityDialog('edit', { type: e.type, name: e.name, desc: e.desc, secret: e.secret, dead: e.dead });
     },
     'gx-save': () => {
       const e = ent(G.v.sel); if (!e) return;
-      e.name = App.val('dlg-name').trim() || e.name;
-      e.type = (App.draft && App.draft.type) || e.type;
-      e.desc = App.val('dlg-desc').trim();
-      const dead = App.dialog.querySelector('#dlg-dead');
-      if (dead) e.dead = dead.checked;
+      const v = readForm();
+      e.name = (v.name || '').trim() || e.name;
+      e.type = App.draft.type || e.type;
+      e.desc = (v.desc || '').trim();
+      if (v.dead !== undefined) e.dead = v.dead; else if (e.type !== 'png') delete e.dead;
       App.closeDialog(); changed();
     },
     'gx-del': (el) => {
@@ -359,7 +382,11 @@
     },
     'gx-link': () => {
       const e = ent(G.v.sel); if (!e) return;
-      App.openDialog(`<h2>Collega ${esc(e.name)}</h2><div class="dlg-body">${targetSelect(e.id, 'Collega a')}</div>
+      const f = F(e.type);
+      App.openDialog(`<h2>Collega ${esc(e.name)}</h2><div class="dlg-body">
+        <label class="field"><span>Collega a</span><select class="input" id="dlg-target">${targetOptions(e.id, '')}</select></label>
+        <label class="field"><span>${esc(f.rel)}</span><input class="input" id="dlg-rel" placeholder="${esc(f.relPh)}" maxlength="40" autocomplete="off"></label>
+        <div class="muted" style="font-size: 12px">Si legge così: «${esc(e.name)} <em>legame</em> elemento scelto».</div></div>
         <div class="dlg-actions"><button type="button" class="btn" data-action="dlg-close">Annulla</button><button type="button" class="btn primary" data-action="gx-dolink">Collega</button></div>`);
     },
     'gx-dolink': () => {
