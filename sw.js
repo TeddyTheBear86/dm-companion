@@ -1,5 +1,5 @@
 /* Service worker: rende l'app disponibile anche senza internet */
-const VERSION = 'dmc-v1.0.1';
+const VERSION = 'dmc-v2.0.0';
 const SHELL = [
   './',
   'index.html',
@@ -7,11 +7,22 @@ const SHELL = [
   'css/style.css',
   'js/icons.js',
   'js/db.js',
+  'js/data.js',
   'js/store.js',
+  'js/core.js',
   'js/player.js',
   'js/fx.js',
-  'js/views.js',
-  'js/app.js',
+  'js/views/common.js',
+  'js/views/home.js',
+  'js/views/campaigns.js',
+  'js/views/editor.js',
+  'js/views/game.js',
+  'js/views/galaxy.js',
+  'js/views/png.js',
+  'js/views/combat.js',
+  'js/views/music.js',
+  'js/views/settings.js',
+  'js/main.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/maskable-512.png',

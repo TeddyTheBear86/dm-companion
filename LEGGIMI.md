@@ -1,66 +1,40 @@
-# DM Companion — versione 1.0.1
+# DM Companion — versione 2.0
 
-L'app per il Dungeon Master: sessione scritta, musiche, effetti sonori e personaggi al tavolo.
-Funziona sul tablet come un'app vera (icona, schermo intero, anche senza internet).
+L'app per il Dungeon Master: campagne e one shot, sessioni scritte con i bottoni scorciatoia, PNG generati al volo, la galassia dei collegamenti, il combattimento, musiche ed effetti sonori.
+Funziona sul tablet come un'app vera (icona, schermo intero, anche senza internet), in orizzontale e in verticale.
 
 ## Cosa c'è in questa versione
 
-- **Home** con modalità luce/notte.
-- **Avventure** (schermata di gioco): sessione scritta con scene, testo da leggere ad alta voce, note per il DM e prove; player musicale; playlist; personaggi con PF modificabili. Funziona in orizzontale e in verticale.
-- **Musiche**: playlist (crea, rinomina, cambia colore, elimina), brani da ascoltare e da riordinare trascinando la maniglia, launchpad con 3 banchi da 12 pad (colpi singoli e loop d'ambiente), volume effetti e "Ferma tutto".
-- **Impostazioni › Musica**: importa file audio dal tablet (restano offline) o aggiungi link YouTube (in streaming, serve internet), libreria e spazio usato.
-- **Impostazioni › Aspetto**: tema e dimensione del testo; azzeramento dei dati.
+- **Home**: Campagne, One Shot, tema luce/notte, impostazioni e «Riprendi» l'ultima sessione.
+- **Campagne**: attive e concluse, nuova campagna, scheda della campagna con le sessioni (filtro per capitolo), nuova sessione, modifica/archivia la campagna. Tieni premuta una sessione per farla tremare ed eliminarla (con «Annulla»).
+- **One Shot**: filtro per genere, ricerca, «Nuova one shot» apre subito l'editor. Pressione lunga per eliminare.
+- **Scrittura**: scene a blocchi, bottoni scorciatoia (Info DM, Leggi, Prova abilità, Combattimento e quelli che crei tu), grassetto/corsivo sul blocco, importazione da file .txt/.md, «Anteprima» e «Gioca».
+- **Avventura**: la sessione da raccontare, scene, dimensione del testo, «Galassia» e «Modifica sessione», musica e PF dei personaggi.
+- **Galassia**: un'unica mappa per campagna con tutti gli elementi e i collegamenti; filtri, ricerca, zoom con due dita, nuovi elementi, note, collegamenti.
+- **PNG**: 10 mestieri, lucchetti (anche sul nome), «Rigenera» con annulla, modifica di ogni campo e della bottega, «Deceduto». I PNG sono gli stessi della galassia.
+- **Combattimento**: iniziativa con tastierino, trascina per riordinare o nel cestino per togliere, mostri e PNG, PF, turni e round, musica ed effetti.
+- **Musiche**: playlist, brani riordinabili, launchpad con 3 banchi da 12 pad.
+- **Impostazioni**: Generale, Bottoni scorciatoia, Musica (import dal tablet e link YouTube), Personaggi, Aspetto, Backup.
 
-L'avventura e i personaggi sono di esempio. Campagne, One Shot, Nuovo, PNG e Combattimento arriveranno nelle prossime versioni.
+I dati e i file audio restano **solo sul tablet**: non vengono mai caricati su GitHub o altrove.
 
-I tuoi file audio restano **solo sul tablet**: non vengono mai caricati su GitHub o altrove.
+## Backup
+
+- **Copia automatica**: qualche minuto dopo ogni modifica l'app salva una copia leggera nel tablet (tiene le ultime 5) e puoi tornarci da Impostazioni › Backup.
+- **Backup leggero**: scarica un file .json con testi, PNG, galassia e impostazioni. Mettilo ogni tanto su Google Drive.
+- **Backup completo**: un file .zip con tutto, anche musiche ed effetti. Si ripristina con «Ripristina da file».
+- Il salvataggio diretto su Google Drive arriverà nella prossima versione.
 
 ---
 
-## Pubblicare l'app su GitHub Pages (senza installare nulla)
+## Aggiornare l'app su GitHub (dalla 1.0.1 alla 2.0)
 
-Ti serve solo un browser. Conviene farlo da computer; il risultato lo usi poi sul tablet.
+1. Estrai lo zip `dm-companion.zip` sul computer.
+2. Apri **github.com/TeddyTheBear86/dm-companion**.
+3. Tocca **Add file → Upload files**.
+4. Apri la cartella `dm-companion` estratta, **seleziona tutto il suo contenuto** (index.html, sw.js, manifest, LEGGIMI.md e le cartelle `css`, `js`, `icons`) e trascinalo nella pagina di GitHub. Usa Chrome o Edge: così le cartelle (anche `js/views`) vengono caricate con la loro struttura.
+5. In fondo tocca **Commit changes** e aspetta 1–2 minuti.
+6. Facoltativo: nel repository puoi eliminare `js/app.js` e `js/views.js`, che la 2.0 non usa più.
+7. Sul tablet apri l'app, chiudila del tutto e riaprila: la seconda volta parte la nuova versione.
 
-### 1. Crea un account GitHub
-Vai su **github.com** e registrati (gratis). Conferma l'email.
-
-### 2. Crea il repository
-1. In alto a destra tocca **+** → **New repository**.
-2. **Repository name**: `dm-companion`.
-3. Scegli **Public** (con l'account gratuito GitHub Pages funziona solo con i repository pubblici).
-4. Lascia il resto com'è e premi **Create repository**.
-
-### 3. Carica i file
-1. Estrai lo zip `dm-companion.zip` sul computer: otterrai la cartella `dm-companion`.
-2. Nella pagina del repository appena creato tocca il link **uploading an existing file**
-   (oppure **Add file** → **Upload files**).
-3. Apri la cartella `dm-companion` e **trascina il suo contenuto** (non la cartella stessa) nella pagina:
-   `index.html`, `manifest.webmanifest`, `sw.js`, `.nojekyll`, `LEGGIMI.md` e le cartelle `css`, `js`, `icons`.
-   - Su Windows il file `.nojekyll` potrebbe essere nascosto: non è indispensabile, se manca va bene lo stesso.
-4. Aspetta che il caricamento finisca, poi in basso premi **Commit changes**.
-5. Controlla che nella pagina del repository `index.html` sia in cima, insieme alle cartelle `css`, `js` e `icons`.
-
-### 4. Attiva GitHub Pages
-1. Nel repository apri **Settings** (in alto).
-2. Nella colonna a sinistra, sezione *Code and automation*, tocca **Pages**.
-3. In **Build and deployment** → **Source** scegli **Deploy from a branch**.
-4. In **Branch** scegli **main** e la cartella **/ (root)**, poi **Save**.
-5. Aspetta 1–2 minuti e ricarica la pagina: in alto comparirà l'indirizzo dell'app, tipo
-   `https://IL-TUO-NOME.github.io/dm-companion/`
-
-### 5. Installa l'app sul Lenovo
-1. Sul tablet apri **Chrome** e vai all'indirizzo del punto 4.
-2. Tocca il menu **⋮** in alto a destra → **Installa app** (o **Aggiungi a schermata Home** → **Installa**).
-3. L'icona del d20 compare tra le app: da ora apri DM Companion da lì, a schermo intero.
-4. Aprila una volta con internet: poi funziona anche offline (tranne i link YouTube).
-
-### Aggiornare l'app
-Quando ti darò una nuova versione: nel repository **Add file** → **Upload files**, trascina di nuovo
-tutti i file (sostituiscono i vecchi) e **Commit changes**. Il tablet prende la versione nuova
-alla prima o seconda apertura dell'app con internet. **Le tue musiche, i pad e le playlist restano.**
-
-### Attenzione
-- Se in Chrome cancelli i "dati dei siti" o disinstalli l'app, si cancellano anche musiche ed effetti
-  importati. Tieni una copia dei file audio sul tablet o sul computer.
-- Il repository è pubblico: chiunque abbia il link può vedere il codice dell'app, ma **non** i tuoi
-  file audio né i tuoi dati, che restano nel tablet.
+Le musiche e i pad che avevi nella 1.0.1 restano: l'app le ritrova da sola.
