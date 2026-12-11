@@ -60,22 +60,68 @@ const Views = (() => {
     </section>`;
   }
 
-  function pcsPanel(pcs, cid) {
+  /* ---------- giocatori (campagne e one shot) ---------- */
+  const pcSub = (c) => [c.cls, c.race].filter(Boolean).join(' · ');
+  function pcsPanel(pcs, own) {
     return `<section class="pnl pcs-panel" aria-label="Personaggi dei giocatori">
-      <div class="list-head" style="padding: 0 2px"><strong>Personaggi</strong><span class="muted" style="font-size: 12px">PF: − / +</span></div>
+      <div class="list-head" style="padding: 0 2px"><strong>Giocatori</strong>
+        <button type="button" class="btn small" data-action="pc-open" data-own="${own}" aria-label="Aggiungi un giocatore">${icon('plus', 16)} Aggiungi</button></div>
       ${pcs && pcs.length ? pcs.map((c) => {
         const r = c.max ? c.hp / c.max : 0;
         return `<div class="pc">
-          <span class="avatar">${esc((c.name || '?')[0])}</span>
-          <div class="grow">
-            <div class="row" style="justify-content: space-between; gap: 6px"><strong class="ellipsis" style="font-size: 14px">${esc(c.name)}</strong><span class="muted" style="font-size: 12px; white-space: nowrap">CA ${esc(c.ca)}</span></div>
-            <div class="row" style="gap: 8px; margin-top: 4px"><div class="hp-bar"><div style="width: ${Math.round(r * 100)}%; background: ${hpColor(r)}"></div></div><span style="font-size: 12px; width: 44px; text-align: right">${c.hp}/${c.max}</span></div>
-          </div>
-          <button type="button" class="icon-btn" data-action="pc-hp" data-cid="${cid}" data-id="${c.id}" data-d="-1" aria-label="Togli 1 PF a ${esc(c.name)}">−</button>
-          <button type="button" class="icon-btn" data-action="pc-hp" data-cid="${cid}" data-id="${c.id}" data-d="1" aria-label="Aggiungi 1 PF a ${esc(c.name)}">+</button>
+          <button type="button" class="pc-who" data-action="pc-open" data-own="${own}" data-id="${c.id}" aria-label="Modifica ${esc(c.name)}">
+            <span class="avatar">${esc((c.name || '?')[0])}</span>
+            <span class="grow" style="min-width: 0">
+              <span class="row" style="justify-content: space-between; gap: 6px"><strong class="ellipsis" style="font-size: 14px">${esc(c.name)}</strong><span class="muted" style="font-size: 12px; white-space: nowrap">CA ${esc(c.ca)}</span></span>
+              <span class="pc-meta ellipsis">${c.player ? esc(c.player) : ''}${c.player && pcSub(c) ? ' · ' : ''}${esc(pcSub(c))}</span>
+              <span class="row" style="gap: 8px; margin-top: 4px"><span class="hp-bar"><span style="width: ${Math.round(r * 100)}%; background: ${hpColor(r)}"></span></span><span style="font-size: 12px; width: 44px; text-align: right">${c.hp}/${c.max}</span></span>
+            </span>
+          </button>
+          <button type="button" class="icon-btn" data-action="pc-hp" data-own="${own}" data-id="${c.id}" data-d="-1" aria-label="Togli 1 PF a ${esc(c.name)}">−</button>
+          <button type="button" class="icon-btn" data-action="pc-hp" data-own="${own}" data-id="${c.id}" data-d="1" aria-label="Aggiungi 1 PF a ${esc(c.name)}">+</button>
         </div>`;
-      }).join('') : '<div class="empty">Nessun personaggio: aggiungili da Impostazioni › Personaggi.</div>'}
+      }).join('') : `<button type="button" class="empty pc-empty" data-action="pc-open" data-own="${own}">Nessun giocatore.<br><strong>Tocca qui per aggiungerne uno</strong></button>`}
     </section>`;
+  }
+
+  /* Elenco compatto (pagina della campagna, editor della one shot) */
+  function partyList(pcs, own) {
+    return `<div class="party">
+      ${pcs.map((p) => `<button type="button" class="party-row" data-action="pc-open" data-own="${own}" data-id="${p.id}" aria-label="Modifica ${esc(p.name)}">
+        <span class="avatar mini" style="margin: 0">${esc((p.name || '?')[0])}</span>
+        <span class="grow" style="min-width: 0"><span class="ellipsis" style="display: block; font-weight: 600; font-size: 14px">${esc(p.name)}</span>
+          <span class="pc-meta ellipsis">${p.player ? esc(p.player) : 'Giocatore da indicare'}</span>
+          ${pcSub(p) ? `<span class="ellipsis" style="display: block; font-size: 12px; color: var(--soft)">${esc(pcSub(p))}</span>` : ''}</span>
+        <span class="muted" style="font-size: 12px; white-space: nowrap">CA ${esc(p.ca)}</span>
+      </button>`).join('') || '<div class="muted" style="font-size: 13px">Nessun giocatore ancora.</div>'}
+      <button type="button" class="btn dashed small" data-action="pc-open" data-own="${own}" style="color: var(--amber)">${icon('plus', 16)} Aggiungi giocatore</button>
+    </div>`;
+  }
+
+  function pcDialog(own, id) {
+    const o = Store.owner(own); if (!o) return;
+    const p = id ? o.pcs.find((x) => x.id === id) : null;
+    const v = p || { player: '', name: '', cls: '', race: '', ca: 12, max: 10 };
+    App.draft = { own, id: p ? p.id : null };
+    App.openDialog(`<h2>${p ? 'Modifica giocatore' : 'Nuovo giocatore'}</h2>
+      <div class="dlg-body">
+        <label class="field"><span>Nome giocatore</span><input class="input" id="dlg-player" value="${esc(v.player)}" placeholder="Il vero nome, es. Giulia" maxlength="40" autocomplete="off"></label>
+        <label class="field"><span>Nome del personaggio</span><input class="input" id="dlg-name" value="${esc(v.name)}" placeholder="Es. Arwen Selvaluce" maxlength="40" autocomplete="off"></label>
+        <div class="row" style="gap: 10px; align-items: flex-end">
+          <label class="field grow"><span>Classe</span><input class="input" id="dlg-cls" value="${esc(v.cls)}" placeholder="Es. Ranger 5" maxlength="30"></label>
+          <label class="field grow"><span>Razza</span><input class="input" id="dlg-race" value="${esc(v.race)}" placeholder="Es. Elfa dei boschi" maxlength="30"></label>
+        </div>
+        <div class="row" style="gap: 10px; align-items: flex-end">
+          <label class="field" style="width: 110px"><span>CA</span><input class="input" id="dlg-ca" type="number" min="1" max="40" inputmode="numeric" value="${esc(v.ca)}"></label>
+          <label class="field" style="width: 130px"><span>PF massimi</span><input class="input" id="dlg-max" type="number" min="1" max="999" inputmode="numeric" value="${esc(v.max)}"></label>
+        </div>
+      </div>
+      <div class="dlg-actions">
+        ${p ? '<button type="button" class="btn danger" data-action="pc-remove" style="margin-right: auto">Togli dal gruppo</button>' : ''}
+        <button type="button" class="btn" data-action="dlg-close">Annulla</button>
+        <button type="button" class="btn primary" data-action="pc-save">${p ? 'Salva' : 'Aggiungi'}</button>
+      </div>`);
+    setTimeout(() => { const i = App.dialog && App.dialog.querySelector(p ? '#dlg-name' : '#dlg-player'); if (i && !p) i.focus(); }, 60);
   }
 
   /* Aggiorna player ed evidenziazione dei brani senza ridisegnare la pagina */
@@ -100,11 +146,40 @@ const Views = (() => {
     'play-track': (el) => Player.play(el.dataset.pl, el.dataset.id),
     'yt-close': () => Player.ytClose(),
     'pc-hp': (el) => {
-      const c = Store.campaign(el.dataset.cid);
-      const pc = c && c.pcs.find((x) => x.id === el.dataset.id);
+      const o = Store.owner(el.dataset.own);
+      const pc = o && o.pcs.find((x) => x.id === el.dataset.id);
       if (!pc) return;
       pc.hp = Math.max(0, Math.min(pc.max, pc.hp + +el.dataset.d));
       Store.save(); App.render();
+    },
+    'pc-open': (el) => pcDialog(el.dataset.own, el.dataset.id),
+    'pc-save': () => {
+      const d = App.draft; const o = d && Store.owner(d.own); if (!o) return;
+      const name = App.val('dlg-name').trim();
+      if (!name) { const i = App.dialog.querySelector('#dlg-name'); i.classList.add('err'); i.focus(); App.toast('Scrivi il nome del personaggio'); return; }
+      const max = Math.max(1, +App.val('dlg-max') || 10);
+      const vals = { player: App.val('dlg-player').trim(), name, cls: App.val('dlg-cls').trim(), race: App.val('dlg-race').trim(), ca: Math.max(1, +App.val('dlg-ca') || 10) };
+      let p = d.id && o.pcs.find((x) => x.id === d.id);
+      if (p) {
+        // anche nella galassia della campagna il PG cambia nome
+        if (o.world && p.name !== name) { const e = o.world.entities.find((x) => x.type === 'pg' && x.name === p.name); if (e) e.name = name; }
+        Object.assign(p, vals);
+        p.hp = Math.max(0, Math.min(max, p.hp + (max - p.max))); p.max = max;
+      } else {
+        p = { id: Store.uid(), ...vals, hp: max, max };
+        o.pcs.push(p);
+        if (o.world && !o.world.entities.some((x) => x.type === 'pg' && x.name === name)) o.world.entities.push({ id: 'pg' + Store.uid(), type: 'pg', name, desc: 'Personaggio giocante' + (vals.player ? ' di ' + vals.player : '') + '.' });
+      }
+      Store.save(); App.closeDialog(); App.render();
+      App.toast(d.id ? 'Giocatore aggiornato' : `${name}${vals.player ? ' (' + vals.player + ')' : ''} aggiunto al gruppo`);
+    },
+    'pc-remove': (el) => {
+      const d = App.draft; const o = d && Store.owner(d.own); if (!o) return;
+      if (!App.confirmTap(el, 'Confermi? Tocca ancora')) return;
+      const i = o.pcs.findIndex((x) => x.id === d.id); if (i < 0) return;
+      const [p] = o.pcs.splice(i, 1);
+      Store.save(); App.closeDialog(); App.render();
+      App.toast(`«${p.name}» tolto dal gruppo`, { undo: () => { o.pcs.splice(i, 0, p); Store.save(); App.render(); } });
     }
   });
   App.onInput({ 'music-vol': (el) => Player.setVol(+el.value) });
@@ -128,5 +203,5 @@ const Views = (() => {
     }
   });
 
-  return { navbar, player, playlistPanel, pcsPanel, hpColor, refreshPlayer, currentList };
+  return { navbar, player, playlistPanel, pcsPanel, partyList, pcSub, hpColor, refreshPlayer, currentList };
 })();

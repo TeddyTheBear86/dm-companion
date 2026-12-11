@@ -636,3 +636,18 @@ dialog:has(.add-grid) { width: min(620px, calc(100vw - 32px)); }
   .head-actions .btn { padding: 0 12px; }
   .pc-r { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 70px 64px 44px; }
 }
+
+/* 2.1 — giocatori */
+[data-long] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.pc-meta { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
+.pc-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: none; background: transparent; padding: 0; text-align: left; color: inherit; }
+.pc-who .hp-bar { flex: 1; }
+.pc-empty { width: 100%; border: 1px dashed var(--dash); border-radius: 12px; background: transparent; color: var(--muted); line-height: 1.5; }
+.pc-empty strong { color: var(--amber); }
+.party { display: flex; flex-direction: column; gap: 6px; }
+.party-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border: 1px solid transparent; border-radius: 10px; background: var(--card2); text-align: left; color: inherit; width: 100%; }
+.party-row:active { border-color: var(--amber); }
+.party .btn.dashed { width: 100%; }
+.pcs-panel .list-head .btn.small { height: 34px; padding: 0 10px; font-size: 13px; }
+.ini-main { height: auto; min-height: 52px; padding: 5px 4px; }
+.ini-main .hp-bar { flex: 0 1 120px; }

@@ -4,28 +4,32 @@
   let kp = null;        // tastierino { id, val }
   let addOpen = false;
 
+  // il gruppo viene dall'avventura aperta: campagna ('c:id') o one shot ('o:id')
   function combat() {
-    const c = Store.curCampaign();
+    const own = Store.ownerKey();
+    const o = Store.owner(own);
+    const pcs = (o && o.pcs) || [];
     let cb = S().combat;
-    if (!cb || (c && cb.cid !== c.id)) {
+    if (!cb || cb.own !== own) {
       cb = S().combat = {
-        cid: c ? c.id : null, round: 1, turn: 0, sel: null,
-        rows: (c ? c.pcs : []).map((p) => ({ id: 'r' + Store.uid(), kind: 'pc', ref: p.id, name: p.name, init: 10 }))
+        own, round: 1, turn: 0, sel: null,
+        rows: pcs.map((p) => ({ id: 'r' + Store.uid(), kind: 'pc', ref: p.id, name: p.name, init: 10 }))
       };
       Store.save();
     }
-    // PG aggiunti dopo nelle impostazioni
-    if (c) c.pcs.forEach((p) => { if (!cb.rows.some((r) => r.ref === p.id)) cb.rows.push({ id: 'r' + Store.uid(), kind: 'pc', ref: p.id, name: p.name, init: 10 }); });
-    cb.rows = cb.rows.filter((r) => r.kind !== 'pc' || (c && c.pcs.some((p) => p.id === r.ref)));
+    // giocatori aggiunti dopo
+    pcs.forEach((p) => { if (!cb.rows.some((r) => r.ref === p.id)) cb.rows.push({ id: 'r' + Store.uid(), kind: 'pc', ref: p.id, name: p.name, init: 10 }); });
+    cb.rows = cb.rows.filter((r) => r.kind !== 'pc' || pcs.some((p) => p.id === r.ref));
+    if (cb.turn >= cb.rows.length) cb.turn = 0;
     if (!cb.sel || !cb.rows.some((r) => r.id === cb.sel)) cb.sel = cb.rows[cb.turn] ? cb.rows[cb.turn].id : (cb.rows[0] || {}).id;
     return cb;
   }
-  // per i PG i dati stanno nella campagna (PF condivisi con la pagina Avventura)
+  // per i PG i dati stanno nel gruppo (PF condivisi con la pagina Avventura)
   function stats(r) {
     if (r.kind === 'pc') {
-      const c = Store.campaign(S().combat.cid);
-      const p = c && c.pcs.find((x) => x.id === r.ref);
-      return p ? { obj: p, name: p.name, hp: p.hp, max: p.max, ca: p.ca, notes: p.cls || '' } : { obj: r, name: r.name, hp: 0, max: 0, ca: '—', notes: '' };
+      const o = Store.owner(S().combat.own);
+      const p = o && o.pcs.find((x) => x.id === r.ref);
+      return p ? { obj: p, pc: p, name: p.name, player: p.player || '', sub: Views.pcSub(p), hp: p.hp, max: p.max, ca: p.ca, notes: '' } : { obj: r, name: r.name, hp: 0, max: 0, ca: '—', notes: '' };
     }
     return { obj: r, name: r.name, hp: r.hp, max: r.max, ca: r.ca, notes: r.notes || '' };
   }
@@ -41,6 +45,7 @@
       <button type="button" class="ini-main" data-action="ini-sel" data-id="${r.id}">
         <span class="grow" style="min-width: 0">
           <span class="ellipsis" style="display: block; font-size: 15px; font-weight: 600">${turn ? '▶ ' : ''}${esc(s.name)}</span>
+          ${s.player || s.sub ? `<span class="pc-meta ellipsis">${esc(s.player)}${s.player && s.sub ? ' · ' : ''}${esc(s.sub || '')} · CA ${esc(s.ca)}</span>` : ''}
           <span class="row" style="gap: 6px; margin-top: 4px"><span class="hp-bar" style="max-width: 120px"><span style="width: ${Math.round(ratio * 100)}%; background: ${Views.hpColor(ratio)}"></span></span><span class="muted" style="font-size: 12px">${s.max ? s.hp + '/' + s.max : '—'}</span></span>
         </span>
         <span style="font-size: 11px; font-weight: 600; color: ${KIND[r.kind][1]}">${KIND[r.kind][0]}</span>
@@ -53,7 +58,7 @@
     nav: 'combattimento',
     render() {
       const cb = combat();
-      const c = Store.campaign(cb.cid);
+      const c = Store.owner(cb.own);
       const selRow = cb.rows.find((r) => r.id === cb.sel);
       const s = selRow ? stats(selRow) : null;
       const ratio = s && s.max ? s.hp / s.max : 0;
@@ -62,7 +67,7 @@
       return `<div class="combat">
         <section class="pnl ini" id="ini" aria-label="Ordine di iniziativa">
           <div class="row" style="justify-content: space-between; padding: 0 4px 4px">
-            <div><div class="h-serif" style="font-size: 24px">Iniziativa</div><div class="muted ellipsis" style="font-size: 12px">${c ? esc(c.title) : 'Nessuna campagna'}</div></div>
+            <div><div class="h-serif" style="font-size: 24px">Iniziativa</div><div class="muted ellipsis" style="font-size: 12px">${c ? esc((cb.own[0] === 'o' ? 'One shot · ' : '') + c.title) : 'Nessuna avventura'}</div></div>
             <div class="row" style="gap: 6px"><span class="round-chip">Round ${cb.round}</span>
               <button type="button" class="icon-btn" data-action="cb-reset" aria-label="Nuovo combattimento">${icon('refresh', 18)}</button></div>
           </div>
@@ -78,11 +83,13 @@
 
         <section class="pnl cb-stats scroll" aria-label="Statistiche">
           ${s ? `<div><div class="cap" style="color: ${KIND[selRow.kind][1]}">${KIND[selRow.kind][0]}</div>
-              <div class="h-serif" style="font-size: 30px; line-height: 1.15; margin-top: 2px">${esc(s.name)}</div></div>
+              <div class="h-serif" style="font-size: 30px; line-height: 1.15; margin-top: 2px">${esc(s.name)}</div>
+              ${selRow.kind === 'pc' ? `<div class="pc-meta" style="font-size: 13px; margin-top: 2px">${s.player ? 'Giocatore: ' + esc(s.player) : 'Giocatore da indicare'}</div>${s.sub ? `<div style="font-size: 14px; color: var(--soft); margin-top: 2px">${esc(s.sub)}</div>` : ''}` : ''}</div>
             <div class="row" style="gap: 8px; flex-wrap: wrap">
               <span class="stat-chip"><strong>CA</strong> ${esc(s.ca)}</span>
               <span class="stat-chip"><strong>Init.</strong> ${selRow.init}</span>
-              ${selRow.kind !== 'pc' ? `<button type="button" class="stat-chip btnlike" data-action="cb-editstat" aria-label="Modifica statistiche">${icon('edit', 16)} Modifica</button>` : ''}
+              ${selRow.kind !== 'pc' ? `<button type="button" class="stat-chip btnlike" data-action="cb-editstat" aria-label="Modifica statistiche">${icon('edit', 16)} Modifica</button>`
+                : `<button type="button" class="stat-chip btnlike" data-action="pc-open" data-own="${cb.own}" data-id="${selRow.ref}" aria-label="Modifica giocatore">${icon('edit', 16)} Modifica</button>`}
             </div>
             <div class="hp-box">
               <div class="row" style="justify-content: space-between; align-items: baseline">
@@ -95,7 +102,7 @@
               </div>
             </div>
             ${selRow.kind === 'pc'
-              ? `<div class="muted" style="font-size: 13px; line-height: 1.45">Personaggio giocante${s.notes ? ' · ' + esc(s.notes) : ''}: i PF sono gli stessi della pagina Avventura. Le schede si modificano in Impostazioni › Personaggi.</div>`
+              ? `<div class="muted" style="font-size: 13px; line-height: 1.45">I PF sono gli stessi della pagina Avventura. Tocca «Modifica» per cambiare giocatore, classe, razza o CA.</div>`
               : `<div class="field"><span class="cap">Note e azioni</span><textarea class="input area" rows="5" data-input="cb-notes" placeholder="Attacchi, tratti, tattica…">${esc(s.notes)}</textarea></div>
                  <button type="button" class="btn danger" data-action="cb-remove" style="margin-top: auto">${icon('trash', 18)} Togli dal combattimento</button>`}`
           : '<div class="empty">Seleziona un combattente.</div>'}
@@ -214,8 +221,8 @@
   }
 
   function addDialog() {
-    const c = Store.campaign(S().combat.cid);
-    const pngs = c ? c.world.entities.filter((e) => e.type === 'png' && !e.dead) : [];
+    const c = Store.owner(S().combat.own);
+    const pngs = c && c.world ? c.world.entities.filter((e) => e.type === 'png' && !e.dead) : [];
     App.openDialog(`<h2>Aggiungi al combattimento</h2><div class="dlg-body">
       <div class="cap">Mostri comuni</div>
       <div class="add-grid">${DATA.MONSTERS.map((m, i) => `<button type="button" class="add-opt" data-action="cb-addmon" data-i="${i}"><strong>${esc(m[0])}</strong><span class="muted">CA ${m[1]} · PF ${m[2]}</span></button>`).join('')}</div>
@@ -285,7 +292,7 @@
     'cb-add': () => addDialog(),
     'cb-addmon': (el) => { const m = DATA.MONSTERS[+el.dataset.i]; addRows({ name: m[0], ca: m[1], hp: m[2], notes: m[3] }, 1, 'mon'); },
     'cb-addpng': (el) => {
-      const c = Store.campaign(S().combat.cid), e = c && c.world.entities.find((x) => x.id === el.dataset.id);
+      const c = Store.owner(S().combat.own), e = c && c.world && c.world.entities.find((x) => x.id === el.dataset.id);
       if (e) addRows({ name: e.name, ca: 10, hp: 8, notes: e.desc || '' }, 1, 'png');
     },
     'cb-addcustom': () => {

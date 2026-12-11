@@ -1,7 +1,7 @@
 /* IMPOSTAZIONI: generale, bottoni scorciatoia, musica, personaggi, aspetto, backup */
 (() => {
   const S = () => Store.s;
-  const SECTIONS = [['generale', 'Generale', 'sliders'], ['scorciatoie', 'Bottoni scorciatoia', 'quote'], ['musica', 'Musica', 'music'], ['personaggi', 'Personaggi', 'users'], ['aspetto', 'Aspetto', 'sun'], ['backup', 'Backup', 'download']];
+  const SECTIONS = [['generale', 'Generale', 'sliders'], ['scorciatoie', 'Bottoni scorciatoia', 'quote'], ['musica', 'Musica', 'music'], ['personaggi', 'Giocatori', 'users'], ['aspetto', 'Aspetto', 'sun'], ['backup', 'Backup', 'download']];
   const SC_COLORS = ['#e8d5d5', '#eadfc4', '#d6e3ea', '#edd0c4', '#dbe6d0', '#e2d8ec', '#f0e4b8', '#d9d4cc'];
   const SC_ICONS = ['lock', 'quote', 'd20s', 'swords', 'eye', 'key', 'trap', 'chat', 'map', 'skull', 'star', 'coin', 'heart', 'potion', 'shop', 'flame', 'castle', 'book', 'music', 'user', 'dice', 'crown', 'tree', 'mountain'];
   let scSel = null;
@@ -100,24 +100,15 @@
   }
 
   function characters() {
-    const camps = S().campaigns;
-    const c = Store.campaign(pcCid) || Store.curCampaign();
-    if (!c) return '<div class="pnl set-card"><div class="empty">Crea prima una campagna.</div></div>';
-    pcCid = c.id;
+    const opts = [...S().campaigns.map((x) => ['c:' + x.id, 'Campagna · ' + x.title]), ...S().oneshots.map((x) => ['o:' + x.id, 'One shot · ' + (x.title || 'Senza titolo')])];
+    if (!opts.length) return '<div class="pnl set-card"><div class="empty">Crea prima una campagna o una one shot.</div></div>';
+    if (!pcCid || !Store.owner(pcCid)) pcCid = Store.ownerKey() || opts[0][0];
+    const o = Store.owner(pcCid);
     return `<div class="pnl set-card">
-      <div class="row" style="flex-wrap: wrap; gap: 10px"><h2 class="h-serif grow">Personaggi dei giocatori</h2>
-        <select class="input" style="width: auto" data-input="pc-camp">${camps.map((x) => `<option value="${x.id}"${x.id === c.id ? ' selected' : ''}>${esc(x.title)}</option>`).join('')}</select></div>
-      <p class="muted" style="margin: 0; font-size: 13px">Gruppo di «${esc(c.title)}»: compaiono nella schermata di gioco, nel combattimento e nella galassia.</p>
-      <div class="pc-table">
-        <div class="pc-r head"><span>Nome</span><span>Classe e livello</span><span>PF max</span><span>CA</span><span></span></div>
-        ${c.pcs.map((p) => `<div class="pc-r">
-          <input class="input" aria-label="Nome" data-input="pc-f" data-id="${p.id}" data-k="name" value="${esc(p.name)}">
-          <input class="input" aria-label="Classe e livello" data-input="pc-f" data-id="${p.id}" data-k="cls" value="${esc(p.cls)}" placeholder="Es. Ranger 5">
-          <input class="input" type="number" min="1" aria-label="PF massimi" data-input="pc-f" data-id="${p.id}" data-k="max" value="${p.max}">
-          <input class="input" type="number" min="1" aria-label="Classe armatura" data-input="pc-f" data-id="${p.id}" data-k="ca" value="${p.ca}">
-          <button type="button" class="icon-btn" data-action="pc-del" data-id="${p.id}" aria-label="Elimina ${esc(p.name)}" style="color: var(--red)">${icon('trash', 18)}</button></div>`).join('') || '<div class="empty">Nessun personaggio.</div>'}
-      </div>
-      <button type="button" class="btn dashed" data-action="pc-add" style="color: var(--amber); align-self: flex-start">${icon('plus', 18)} Aggiungi personaggio</button>
+      <div class="row" style="flex-wrap: wrap; gap: 10px"><h2 class="h-serif grow">Giocatori</h2>
+        <select class="input" style="width: auto; max-width: 100%" data-input="pc-camp">${opts.map(([k, l]) => `<option value="${k}"${k === pcCid ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+      <p class="muted" style="margin: 0; font-size: 13px">Il gruppo di «${esc(o.title || 'Senza titolo')}»: compare nella pagina Avventura e nel Combattimento. Tocca un giocatore per modificarlo.</p>
+      ${Views.partyList(o.pcs || (o.pcs = []), pcCid)}
     </div>`;
   }
 

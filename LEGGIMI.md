@@ -1,7 +1,14 @@
-# DM Companion — versione 2.0
+# DM Companion — versione 2.1
 
 L'app per il Dungeon Master: campagne e one shot, sessioni scritte con i bottoni scorciatoia, PNG generati al volo, la galassia dei collegamenti, il combattimento, musiche ed effetti sonori.
 Funziona sul tablet come un'app vera (icona, schermo intero, anche senza internet), in orizzontale e in verticale.
+
+## Novità della 2.1
+
+- **Giocatori**: nella pagina della campagna (sotto la descrizione) e nell'editor della one shot tocca «+ Aggiungi giocatore». Il popup chiede nome del giocatore, nome del personaggio, classe, razza, CA e PF massimi. Tocca un giocatore per modificarlo o toglierlo.
+- Il nome vero del giocatore compare piccolo e in grigio nella pagina Avventura e nel Combattimento. Il combattimento usa il gruppo dell'avventura aperta (campagna o one shot).
+- Le one shot non hanno più il campo «Giocatori 4–5».
+- **Eliminare le sessioni** ora funziona anche sul tablet: pressione lunga su una sessione, oppure il bottone col cestino in alto.
 
 ## Cosa c'è in questa versione
 
@@ -27,14 +34,14 @@ I dati e i file audio restano **solo sul tablet**: non vengono mai caricati su G
 
 ---
 
-## Aggiornare l'app su GitHub (dalla 1.0.1 alla 2.0)
+## Aggiornare l'app su GitHub
 
 1. Estrai lo zip `dm-companion.zip` sul computer.
 2. Apri **github.com/TeddyTheBear86/dm-companion**.
 3. Tocca **Add file → Upload files**.
 4. Apri la cartella `dm-companion` estratta, **seleziona tutto il suo contenuto** (index.html, sw.js, manifest, LEGGIMI.md e le cartelle `css`, `js`, `icons`) e trascinalo nella pagina di GitHub. Usa Chrome o Edge: così le cartelle (anche `js/views`) vengono caricate con la loro struttura.
 5. In fondo tocca **Commit changes** e aspetta 1–2 minuti.
-6. Facoltativo: nel repository puoi eliminare `js/app.js` e `js/views.js`, che la 2.0 non usa più.
+6. Facoltativo: nel repository puoi eliminare `js/app.js` e `js/views.js`, che dalla 2.0 non servono più.
 7. Sul tablet apri l'app, chiudila del tutto e riaprila: la seconda volta parte la nuova versione.
 
 Le musiche e i pad che avevi nella 1.0.1 restano: l'app le ritrova da sola.

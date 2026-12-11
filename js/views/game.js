@@ -57,7 +57,7 @@
       <aside class="game-side">
         ${Views.player()}
         ${Views.playlistPanel()}
-        ${doc.kind === 'session' ? Views.pcsPanel(doc.pcs, doc.c.id) : `<section class="pnl pcs-panel"><div class="list-head"><strong>One shot</strong></div><div class="muted" style="font-size: 13px; line-height: 1.5; padding: 0 4px 6px">${esc(doc.o.synopsis || '')}<br>Liv. ${esc(doc.o.level)} · ${esc(doc.o.duration)} · ${esc(doc.o.players)} giocatori</div></section>`}
+        ${Views.pcsPanel(doc.pcs, doc.kind === 'session' ? 'c:' + doc.c.id : 'o:' + doc.o.id)}
       </aside>
     </div>`;
   }

@@ -69,6 +69,7 @@
           ? `<button type="button" class="btn primary" data-action="sess-done">Fatto</button>`
           : `<a class="btn" href="#/galassia/${c.id}">${icon('galaxy', 20)} Galassia</a>
              <button type="button" class="icon-btn boxed" data-action="camp-edit" data-cid="${c.id}" aria-label="Modifica campagna">${icon('edit', 20)}</button>
+             ${c.sessions.length ? `<button type="button" class="icon-btn boxed" data-action="sess-wiggle" aria-label="Elimina sessioni" title="Elimina sessioni">${icon('trash', 20)}</button>` : ''}
              <button type="button" class="btn primary" data-action="sess-new" data-cid="${c.id}">${icon('plus', 18)} Nuova sessione</button>` })}
         <div class="camp-detail">
           <aside class="pnl camp-aside scroll">
@@ -80,9 +81,8 @@
                 <div><strong>${c.chapters.length}</strong><span>Capitoli</span></div>
                 <div><strong>${c.world.entities.length}</strong><span>Elementi</span></div>
               </div>
-              <div class="cap">Giocatori</div>
-              ${c.pcs.length ? c.pcs.map((p) => `<div class="row" style="font-size: 14px"><span class="avatar mini" style="margin: 0">${esc((p.name || '?')[0])}</span><span class="grow ellipsis" style="font-weight: 500">${esc(p.name)}</span><span class="muted" style="font-size: 12px">${esc(p.cls)}</span></div>`).join('') : '<div class="muted" style="font-size: 13px">Nessun personaggio.</div>'}
-              <a href="#/impostazioni/personaggi" class="muted" style="font-size: 13px">Gestisci i personaggi →</a>
+              <div class="cap">Giocatori · ${c.pcs.length}</div>
+              ${Views.partyList(c.pcs, 'c:' + c.id)}
             </div>
           </aside>
           <section style="display: flex; flex-direction: column; gap: 12px; min-height: 0">
@@ -204,7 +204,7 @@
   App.route('nuova-campagna', {
     nav: null,
     render() {
-      if (!draft) draft = { title: '', desc: '', system: S().settings.system || 'D&D 5e', color: 'amber', icon: 'skull', players: [] };
+      if (!draft) draft = { title: '', desc: '', system: S().settings.system || 'D&D 5e', color: 'amber', icon: 'skull' };
       return `<div class="page">
         ${App.header({ cap: 'Campagne', title: 'Nuova campagna', fallback: '#/campagne', right: `<button type="button" class="btn primary" data-action="camp-create">Crea campagna</button>` })}
         <div class="pnl scroll form-page">
@@ -214,11 +214,8 @@
           </div>
           <label class="field"><span>Ambientazione e premessa</span><textarea class="input area" rows="4" data-input="nc-desc" placeholder="Di cosa parla la campagna? Dove inizia la storia?">${esc(draft.desc)}</textarea></label>
           <div class="form-grid">
-            <div class="field"><span>Personaggi dei giocatori</span>
-              <div class="row" style="gap: 6px; flex-wrap: wrap">
-                ${draft.players.map((p, i) => `<span class="chip-pl">${esc(p)}<button type="button" data-action="nc-rm" data-i="${i}" aria-label="Togli ${esc(p)}">×</button></span>`).join('')}
-                <span class="chip-add"><input id="nc-player" placeholder="Nome PG" maxlength="30"><button type="button" data-action="nc-add">+ Aggiungi</button></span>
-              </div>
+            <div class="field"><span>Giocatori</span>
+              <div class="hint">Dopo aver creato la campagna, nella sua pagina tocca <strong>«+ Aggiungi giocatore»</strong>: per ognuno scrivi nome del giocatore, personaggio, classe, razza e CA.</div>
             </div>
             <div class="field"><span>Colore e simbolo</span>
               <div class="colors">${COLORS.map((x) => `<button type="button" data-action="nc-pick" data-k="color" data-v="${x}" aria-pressed="${x === draft.color}" aria-label="${x}" style="background: ${TINTS[x][1]}"></button>`).join('')}</div>
@@ -233,16 +230,14 @@
   App.act({
     'nc-system': (el) => { draft.system = el.dataset.v; App.render(); },
     'nc-pick': (el) => { draft[el.dataset.k] = el.dataset.v; App.render(); },
-    'nc-add': () => { const v = (document.getElementById('nc-player').value || '').trim(); if (v) { draft.players.push(v); App.render(); setTimeout(() => document.getElementById('nc-player').focus(), 30); } },
-    'nc-rm': (el) => { draft.players.splice(+el.dataset.i, 1); App.render(); },
     'camp-create': () => {
       const title = (draft.title || '').trim();
       if (!title) { const i = document.querySelector('[data-input="nc-title"]'); i.classList.add('err'); i.focus(); App.toast('Dai un nome alla campagna'); return; }
       const id = 'c-' + Store.uid();
       S().campaigns.unshift({
         id, title, desc: draft.desc.trim(), system: draft.system, color: draft.color, icon: draft.icon, archived: false,
-        chapters: ['Cap. 1'], pcs: draft.players.map((n) => ({ id: Store.uid(), name: n, cls: '', hp: 10, max: 10, ca: 10 })),
-        world: { v: 1, entities: draft.players.map((n, i) => ({ id: 'pg' + i + Store.uid(), type: 'pg', name: n, desc: 'Personaggio giocante.' })), links: [] },
+        chapters: ['Cap. 1'], pcs: [],
+        world: { v: 1, entities: [], links: [] },
         sessions: []
       });
       S().curCampaign = id;
@@ -251,7 +246,6 @@
       App.toast('Campagna creata');
     }
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'nc-player') { e.preventDefault(); document.querySelector('[data-action="nc-add"]').click(); } });
 
   /* ---------- one shot ---------- */
   App.route('oneshot', {
@@ -265,6 +259,7 @@
         ${App.header({ cap: 'Home', title: 'One Shot', fallback: '#/home', right: editShots
           ? `<button type="button" class="btn primary" data-action="os-done">Fatto</button>`
           : `<label class="search">${icon('search', 18)}<input type="search" data-input="os-q" value="${esc(query)}" placeholder="Cerca una one shot"></label>
+             <button type="button" class="icon-btn boxed" data-action="os-wiggle" aria-label="Elimina one shot" title="Elimina one shot">${icon('trash', 20)}</button>
              <button type="button" class="btn primary blue" data-action="os-new">${icon('plus', 18)} Nuova one shot</button>` })}
         <div class="row" style="gap: 8px; flex-wrap: wrap">${genres.map((g) => `<button type="button" class="pill big" data-action="os-genre" data-g="${esc(g)}" aria-pressed="${g === genre}">${esc(g)}</button>`).join('')}
           ${editShots ? '<span class="muted" style="font-size: 13px; margin-left: 8px">Tocca × per eliminare · «Fatto» per uscire</span>' : ''}</div>
@@ -274,7 +269,7 @@
             const inner = `<div class="os-art" style="background: ${t[0]}; color: ${t[1]}">${sym(o.icon, 60, 1.3)}<span class="chip" style="position: absolute; top: 12px; right: 12px; background: var(--bg); color: ${t[1]}">${esc(o.genre)}</span></div>
               <div class="os-body"><div class="h-serif" style="font-size: 21px">${esc(o.title)}</div>
                 <div class="row" style="margin-top: auto; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--soft)">
-                  <span class="tag">Liv. ${esc(o.level)}</span><span class="tag">${esc(o.duration)}</span><span class="tag">${esc(o.players)} gioc.</span></div></div>`;
+                  <span class="tag">Liv. ${esc(o.level)}</span><span class="tag">${esc(o.duration)}</span>${o.pcs && o.pcs.length ? `<span class="tag">${o.pcs.length} ${o.pcs.length === 1 ? 'giocatore' : 'giocatori'}</span>` : ''}</div></div>`;
             if (editShots) return `<div class="os-card pnl jiggle" style="animation-delay: ${(i % 3) * -0.09}s">${inner}<button type="button" class="del-x" data-action="os-del" data-oid="${o.id}" aria-label="Elimina ${esc(o.title)}">×</button></div>`;
             return `<a class="os-card pnl" href="#/gioca/o/${o.id}" data-long="os-wiggle">${inner}</a>`;
           }).join('') : '<div class="empty pnl" style="grid-column: 1 / -1">Nessuna one shot trovata.</div>'}
@@ -295,7 +290,7 @@
       App.toast(`«${o.title}» eliminata`, { undo: () => { S().oneshots.splice(i, 0, o); Store.save(); App.render(); } });
     },
     'os-new': () => {
-      const o = { id: 'o-' + Store.uid(), title: '', genre: 'Horror', icon: 'moon', color: 'blue', level: 3, duration: '3–4 h', players: '4–5', synopsis: '', scenes: [Store.newScene(1)] };
+      const o = { id: 'o-' + Store.uid(), title: '', genre: 'Horror', icon: 'moon', color: 'blue', level: 3, duration: '3–4 h', synopsis: '', pcs: [], scenes: [Store.newScene(1)] };
       S().oneshots.unshift(o); Store.save();
       App.go('#/scrivi/o/' + o.id);
     }

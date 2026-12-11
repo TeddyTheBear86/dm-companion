@@ -1,5 +1,5 @@
 /* Service worker: rende l'app disponibile anche senza internet */
-const VERSION = 'dmc-v2.0.0';
+const VERSION = 'dmc-v2.1.0';
 const SHELL = [
   './',
   'index.html',

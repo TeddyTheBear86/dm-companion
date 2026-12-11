@@ -83,6 +83,7 @@
               <strong class="ellipsis">${k + 1} · ${esc(s.title.replace(/^Scena \d+\s*—\s*/, '') || 'Senza titolo')}</strong><span class="muted">${esc(summary(s))}</span></button>`).join('')}
             <button type="button" class="btn dashed" data-action="scene-add">${icon('plus', 18)} Nuova scena</button>
             ${d.scenes.length > 1 ? `<button type="button" class="btn small danger" data-action="scene-del">Elimina questa scena</button>` : ''}
+            ${ctx.kind === 'o' ? `<div class="cap" style="margin-top: 6px">Giocatori · ${(d.pcs || []).length}</div>${Views.partyList(d.pcs || (d.pcs = []), 'o:' + d.id)}` : ''}
             <div class="hint">Tocca un blocco per selezionarlo: B e I lo rendono grassetto o corsivo, e i bottoni <strong>Inserisci</strong> aggiungono il box subito dopo.</div>
           </aside>
         </div>
@@ -204,7 +205,6 @@
           <div class="row" style="gap: 10px; align-items: flex-end">
             <label class="field grow"><span>Livello</span><input class="input" id="dlg-level" type="number" min="1" max="20" value="${esc(o.level)}"></label>
             <label class="field grow"><span>Durata</span><input class="input" id="dlg-dur" value="${esc(o.duration)}"></label>
-            <label class="field grow"><span>Giocatori</span><input class="input" id="dlg-players" value="${esc(o.players)}"></label>
           </div>
           <label class="field"><span>Sinossi</span><textarea class="input area" id="dlg-syn" rows="3">${esc(o.synopsis || '')}</textarea></label>
           <div class="field"><span>Colore e simbolo</span>
@@ -219,7 +219,6 @@
       o.genre = App.val('dlg-genre').trim() || o.genre;
       o.level = App.val('dlg-level') || o.level;
       o.duration = App.val('dlg-dur').trim() || o.duration;
-      o.players = App.val('dlg-players').trim() || o.players;
       o.synopsis = App.val('dlg-syn').trim();
       if (App.draft) { o.color = App.draft.color || o.color; o.icon = App.draft.icon || o.icon; }
       touched(); App.closeDialog(); App.render();

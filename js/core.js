@@ -121,13 +121,29 @@ const App = (() => {
       app.suppressClick = true;
       try { navigator.vibrate && navigator.vibrate(35); } catch (err) {}
       const fn = actions[el.dataset.long];
-      if (fn) fn(el, e);
       lp = null;
+      app._longFired = true; setTimeout(() => { app._longFired = false; }, 800);
+      if (fn) fn(el, e);
     }, 520) };
   }
   document.addEventListener('pointermove', (e) => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) { clearTimeout(lp.t); lp = null; } });
   ['pointerup', 'pointercancel'].forEach((t) => document.addEventListener(t, () => { if (lp) { clearTimeout(lp.t); lp = null; } }));
-  document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('[data-long]')) e.preventDefault(); });
+  // Sul tablet Chrome apre il menu dei link prima dei 520 ms e annulla il tocco:
+  // in quel caso la pressione lunga parte subito.
+  function fireLong(el, e) {
+    if (lp) { clearTimeout(lp.t); lp = null; }
+    app.suppressClick = true;
+    try { navigator.vibrate && navigator.vibrate(35); } catch (err) {}
+    const fn = actions[el.dataset.long];
+    if (fn) fn(el, e);
+  }
+  document.addEventListener('contextmenu', (e) => {
+    const el = e.target.closest && e.target.closest('[data-long]');
+    if (!el) return;
+    e.preventDefault();
+    if (lp && lp.el === el) fireLong(el, e);
+    else if (!lp && e.pointerType !== 'mouse' && !app._longFired) fireLong(el, e);
+  });
 
   /* ---------- eventi ---------- */
   document.addEventListener('click', (e) => {

@@ -18,10 +18,10 @@ const Store = (() => {
         desc: 'Un antico tempio sepolto sotto la palude di Valdren si è risvegliato. Gli eroi devono scoprire chi sta profanando le urne dei custodi.',
         chapters: ['Cap. 1', 'Cap. 2', 'Cap. 3'],
         pcs: [
-          { id: 'pc1', name: 'Arwen Selvaluce', cls: 'Ranger 5', hp: 38, max: 44, ca: 15 },
-          { id: 'pc2', name: 'Borin Pugnoduro', cls: 'Guerriero 5', hp: 21, max: 52, ca: 18 },
-          { id: 'pc3', name: 'Lyra Vesper', cls: 'Maga 5', hp: 27, max: 28, ca: 12 },
-          { id: 'pc4', name: 'Tomas il Grigio', cls: 'Chierico 5', hp: 9, max: 39, ca: 17 }
+          { id: 'pc1', player: 'Giulia', name: 'Arwen Selvaluce', cls: 'Ranger 5', race: 'Elfa dei boschi', hp: 38, max: 44, ca: 15 },
+          { id: 'pc2', player: 'Marco', name: 'Borin Pugnoduro', cls: 'Guerriero 5', race: 'Nano delle colline', hp: 21, max: 52, ca: 18 },
+          { id: 'pc3', player: 'Sara', name: 'Lyra Vesper', cls: 'Maga 5', race: 'Umana', hp: 27, max: 28, ca: 12 },
+          { id: 'pc4', player: 'Luca', name: 'Tomas il Grigio', cls: 'Chierico 5', race: 'Mezzelfo', hp: 9, max: 39, ca: 17 }
         ],
         world: JSON.parse(JSON.stringify(DATA.SEED_WORLD)),
         sessions: [
@@ -87,7 +87,7 @@ const Store = (() => {
 
   function seedOneshots() {
     const O = (title, genre, icon, color, level, duration, players, synopsis) => ({
-      id: 'o-' + uid(), title, genre, icon, color, level, duration, players, synopsis,
+      id: 'o-' + uid(), title, genre, icon, color, level, duration, synopsis, pcs: [],
       scenes: [scene('Scena 1 — Inizio', [p(synopsis)])]
     });
     return [
@@ -145,6 +145,11 @@ const Store = (() => {
     state = defaults();
   }
   if (!state.selPl && state.playlists[0]) state.selPl = state.playlists[0].id;
+  // 2.1: giocatori con nome reale e razza, anche nelle one shot
+  const fixPc = (p) => { if (p.player === undefined) p.player = ''; if (p.race === undefined) p.race = ''; if (p.cls === undefined) p.cls = ''; };
+  state.campaigns.forEach((c) => { c.pcs = c.pcs || []; c.pcs.forEach(fixPc); });
+  state.oneshots.forEach((o) => { delete o.players; o.pcs = o.pcs || []; o.pcs.forEach(fixPc); });
+  if (state.combat && state.combat.cid && !state.combat.own) state.combat.own = 'c:' + state.combat.cid;
   if (!state.lastPlay) {
     const c = state.campaigns[0];
     const s = c && c.sessions.find((x) => x.status === 'next');
@@ -169,6 +174,14 @@ const Store = (() => {
     curCampaign() { return api.campaign(state.curCampaign) || state.campaigns.find((c) => !c.archived) || state.campaigns[0]; },
     session(cid, sid) { const c = api.campaign(cid); return c ? c.sessions.find((x) => x.id === sid) : null; },
     oneshot: (id) => state.oneshots.find((o) => o.id === id),
+    // proprietario di un gruppo di giocatori: 'c:<id campagna>' oppure 'o:<id one shot>'
+    owner(key) { const [k, id] = String(key || '').split(':'); return k === 'o' ? api.oneshot(id) : api.campaign(id); },
+    ownerKey() {
+      const lp = state.lastPlay;
+      if (lp && lp.kind === 'oneshot' && api.oneshot(lp.oid)) return 'o:' + lp.oid;
+      if (lp && lp.kind === 'session' && api.campaign(lp.cid)) return 'c:' + lp.cid;
+      const c = api.curCampaign(); return c ? 'c:' + c.id : null;
+    },
     shortcut: (id) => state.shortcuts.find((x) => x.id === id) || DATA.SHORTCUTS.find((x) => x.id === id) || { name: 'Box', color: '#e2ddd3', italic: false, header: true, icon: 'quote' },
     newScene: (n) => scene('Scena ' + n + ' — ', []),
     para: (text) => p(text || ''),
@@ -184,7 +197,7 @@ const Store = (() => {
       }
       const o = api.oneshot(lp.oid);
       if (!o) return null;
-      return { kind: 'oneshot', o, title: o.title, sub: 'One shot · ' + o.genre, chapter: 'One shot', scenes: o.scenes, pcs: null, editHash: '#/scrivi/o/' + o.id };
+      return { kind: 'oneshot', o, title: o.title, sub: 'One shot · ' + o.genre, chapter: 'One shot', scenes: o.scenes, pcs: o.pcs || [], editHash: '#/scrivi/o/' + o.id };
     },
     exportLight() {
       const copy = JSON.parse(JSON.stringify(state));
