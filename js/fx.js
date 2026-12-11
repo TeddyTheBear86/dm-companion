@@ -4,6 +4,10 @@ const FX = (() => {
   const shots = new Set();   // Audio in riproduzione
   const lit = new Map();     // "banco-pad" -> timeout per l'illuminazione
   const S = () => Store.s;
+  // suoni inclusi nell'app (cartella sfx): usati quando il pad non ha un file tuo
+  const slug = (n) => String(n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const BUILTIN = new Set(["arco", "bivacco", "caduta", "campane", "catene", "corno", "corvi", "cura", "esplosione", "evocazione", "ferita", "fulmine", "fuoco", "gelo", "gocce", "lupi", "necromanzia", "passi", "pioggia", "porta-cigolante", "portale", "risata-malvagia", "scudo", "spade", "tamburi", "taverna", "teletrasporto", "tuono", "urlo-di-guerra", "veleno", "vento", "vittoria"]);
+  const builtin = (pad) => (pad && BUILTIN.has(slug(pad.name)) ? 'sfx/' + slug(pad.name) + '.ogg' : null);
 
   function paint(key) {
     const el = document.querySelector(`[data-pad="${key}"]`);
@@ -21,9 +25,9 @@ const FX = (() => {
     const pad = S().banks[b].pads[i];
     const key = b + '-' + i;
     if (!pad) return;
-    if (!pad.fileId) { App.toast('Nessun suono: tocca «Modifica pad» per assegnarlo'); return; }
-    const url = await DB.url(pad.fileId);
-    if (!url) { App.toast('File del suono non trovato: assegnalo di nuovo'); return; }
+    let url = pad.fileId ? await DB.url(pad.fileId) : null;
+    if (!url) url = builtin(pad);
+    if (!url) { App.toast(pad.fileId ? 'File del suono non trovato: assegnalo di nuovo' : 'Nessun suono: tocca «Modifica pad» per assegnarlo'); return; }
     if (pad.loop) {
       if (loops.has(key)) { loops.get(key).pause(); loops.delete(key); paint(key); return; }
       const a = new Audio(url);
@@ -45,6 +49,8 @@ const FX = (() => {
 
   return {
     trigger,
+    builtin,
+    hasSound: (pad) => !!(pad && (pad.fileId || builtin(pad))),
     isOn: (key) => loops.has(key) || lit.has(key),
     stopAll() {
       loops.forEach((a) => a.pause());

@@ -19,7 +19,7 @@
           const tint = TINTS[bank.color] || TINTS.amber;
           if (!p) return `<button type="button" class="pad empty${editing ? ' edit' : ''}" data-action="pad" data-i="${i}" style="${editing ? 'color: var(--amber)' : ''}" aria-label="${editing ? 'Aggiungi un suono' : 'Spazio vuoto'}">${editing ? icon('plus', 24) + '<span>Aggiungi</span>' : '<span>Vuoto</span>'}</button>`;
           const on = FX.isOn(key);
-          return `<button type="button" class="pad${p.fileId ? '' : ' nofile'}${editing ? ' edit' : ''}${on ? ' active' : ''}" data-action="pad" data-i="${i}" data-pad="${key}"
+          return `<button type="button" class="pad${FX.hasSound(p) ? '' : ' nofile'}${editing ? ' edit' : ''}${on ? ' active' : ''}" data-action="pad" data-i="${i}" data-pad="${key}"
             style="background: ${on ? tint[1] : tint[0]}; color: ${on ? 'var(--ink)' : tint[1]}" aria-label="${editing ? 'Modifica' : 'Suona'} ${esc(p.name)}">
             ${icon(p.loop ? 'repeat' : 'wave', opts.small ? 20 : 24, 1.8)}<span>${esc(p.name)}</span>${p.loop ? '<span class="loop">LOOP</span>' : ''}
           </button>`;
@@ -76,9 +76,12 @@
         </section>
 
         <section class="pnl" aria-label="Launchpad effetti sonori">
-          <div class="row" style="justify-content: space-between">
+          <div class="row" style="justify-content: space-between; flex-wrap: wrap; gap: 8px">
             <h2 class="h-serif" style="font-size: 24px">Launchpad</h2>
-            <button type="button" class="btn small${editing ? ' primary' : ''}" data-action="edit-pads" aria-pressed="${editing}">${editing ? 'Fatto' : 'Modifica pad'}</button>
+            <div class="row" style="gap: 6px">
+              <label class="btn small" title="Sostituisci i suoni con i tuoi: ogni file va sul pad con lo stesso nome">${icon('upload', 16)} Pacchetto<input type="file" accept=".zip,application/zip,audio/*" multiple class="sr" data-input="fx-pack"></label>
+              <button type="button" class="btn small${editing ? ' primary' : ''}" data-action="edit-pads" aria-pressed="${editing}">${editing ? 'Fatto' : 'Modifica pad'}</button>
+            </div>
           </div>
           ${Views.pads({ editable: true })}
         </section>
@@ -163,7 +166,7 @@
       <div class="dlg-body">
         <label class="field"><span>Nome</span><input class="input" id="dlg-name" value="${esc(p ? p.name : '')}" placeholder="Es. Spade" maxlength="24"></label>
         <div class="field"><span>Suono</span>
-          <div class="row"><span class="grow ellipsis muted" id="dlg-file">${p && p.fileId ? 'Suono assegnato' : 'Nessun suono'}</span>
+          <div class="row"><span class="grow ellipsis muted" id="dlg-file">${p && p.fileId ? 'Suono tuo' : p && FX.builtin(p) ? 'Suono incluso nell\u2019app' : 'Nessun suono'}</span>
           <label class="btn">${icon('folder', 18)} Scegli file<input type="file" accept="audio/*" data-input="pad-file" class="sr"></label></div>
           <div class="muted" style="font-size: 12px">Suoni gratuiti e riutilizzabili: freesound.org (filtro CC0), pixabay.com/sound-effects, kenney.nl.</div>
         </div>
@@ -171,6 +174,7 @@
       </div>
       <div class="dlg-actions">
         ${p ? '<button type="button" class="btn danger" data-action="pad-remove" style="margin-right: auto">Svuota pad</button>' : ''}
+        ${p && p.fileId && FX.builtin(p) ? '<button type="button" class="btn" data-action="pad-builtin">Torna al suono incluso</button>' : ''}
         <button type="button" class="btn" data-action="dlg-close">Annulla</button>
         <button type="button" class="btn primary" data-action="pad-save">Salva</button>
       </div>`);
@@ -238,6 +242,13 @@
       bank.pads[d.i] = pad;
       Store.save(); App.closeDialog(); App.render();
     },
+    'pad-builtin': async () => {
+      const bank = S().banks[S().bank], i = App.draft.i, p = bank.pads[i];
+      FX.stopKey(S().bank + '-' + i);
+      const old = p.fileId; p.fileId = null; Store.save(); App.closeDialog(); App.render();
+      if (old) { try { await DB.del(old); } catch (e) {} }
+      App.toast('Il pad usa di nuovo il suono incluso');
+    },
     'pad-remove': async () => {
       const bank = S().banks[S().bank];
       const i = App.draft.i, old = bank.pads[i];
@@ -249,6 +260,65 @@
     'stop-fx': () => { FX.stopAll(); App.toast('Effetti fermati'); }
   });
   App.onInput({ 'fx-vol': (el) => FX.setVol(+el.value) });
+
+  /* ---------- pacchetto di effetti: ogni file va sul pad con lo stesso nome ---------- */
+  const key = (n) => String(n).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\.[a-z0-9]{2,4}$/, '').replace(/^\d+[\s._-]*/, '').replace(/[^a-z0-9]+/g, '');
+  const AUDIO = /\.(ogg|oga|opus|mp3|m4a|aac|wav|flac|webm)$/i;
+  const MIME = { ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', flac: 'audio/flac', webm: 'audio/webm' };
+  // legge uno zip (anche compresso) senza librerie esterne
+  async function unzip(file) {
+    const buf = new DataView(await file.arrayBuffer()), out = [];
+    let eocd = -1;
+    for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (buf.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw new Error('zip');
+    const count = buf.getUint16(eocd + 10, true); let p = buf.getUint32(eocd + 16, true);
+    const dec = new TextDecoder();
+    for (let k = 0; k < count; k++) {
+      if (buf.getUint32(p, true) !== 0x02014b50) break;
+      const method = buf.getUint16(p + 10, true), csize = buf.getUint32(p + 20, true);
+      const nl = buf.getUint16(p + 28, true), xl = buf.getUint16(p + 30, true), cl = buf.getUint16(p + 32, true), off = buf.getUint32(p + 42, true);
+      const name = dec.decode(new Uint8Array(buf.buffer, p + 46, nl));
+      p += 46 + nl + xl + cl;
+      const base = name.split('/').pop();
+      if (!base || base.startsWith('.') || !AUDIO.test(base)) continue;
+      const start = off + 30 + buf.getUint16(off + 26, true) + buf.getUint16(off + 28, true);
+      let data = new Blob([new Uint8Array(buf.buffer, start, csize)]);
+      if (method === 8) data = await new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+      else if (method !== 0) continue;
+      const ext = base.split('.').pop().toLowerCase();
+      out.push(new File([data], base, { type: MIME[ext] || '' }));
+    }
+    return out;
+  }
+  App.onChange({
+    'fx-pack': async (el) => {
+      const picked = [...(el.files || [])]; el.value = '';
+      if (!picked.length) return;
+      App.toast('Carico il pacchetto…', { ms: 20000 });
+      let files = [];
+      for (const f of picked) {
+        if (/\.zip$/i.test(f.name) || f.type === 'application/zip') { try { files.push(...await unzip(f)); } catch (e) { App.toast('Non riesco ad aprire «' + f.name + '»'); return; } }
+        else if (AUDIO.test(f.name) || (f.type || '').startsWith('audio/')) files.push(f);
+      }
+      const pads = [];
+      S().banks.forEach((b, bi) => b.pads.forEach((p, pi) => { if (p) pads.push({ p, bi, pi, k: key(p.name) }); }));
+      let ok = 0; const unknown = [];
+      for (const f of files) {
+        const k = key(f.name), hit = pads.filter((x) => x.k === k);
+        if (!hit.length) { unknown.push(f.name); continue; }
+        for (const h of hit) {
+          const fid = Store.uid();
+          try { await DB.put(fid, f); } catch (e) { App.toast('Spazio insufficiente nel tablet'); Store.save(); App.render(); return; }
+          FX.stopKey(h.bi + '-' + h.pi);
+          const old = h.p.fileId; h.p.fileId = fid;
+          if (old) { try { await DB.del(old); } catch (e) {} }
+          ok++;
+        }
+      }
+      DB.persist(); Store.save(); App.render();
+      App.toast(ok ? `${ok} effetti caricati sui pad${unknown.length ? ` · ${unknown.length} file senza un pad con lo stesso nome` : ''}` : 'Nessun file ha il nome di un pad: rinomina i file come i pad (es. «Spade.ogg»)', { ms: 5000 });
+    }
+  });
   App.onChange({
     'pad-file': (el) => {
       const f = el.files[0];

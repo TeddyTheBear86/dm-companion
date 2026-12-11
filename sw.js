@@ -1,5 +1,5 @@
 /* Service worker: rende l'app disponibile anche senza internet */
-const VERSION = 'dmc-v2.3.1';
+const VERSION = 'dmc-v2.5.0';
 const SHELL = [
   './',
   'index.html',
@@ -27,7 +27,39 @@ const SHELL = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/maskable-512.png',
-  'icons/apple-touch-icon.png'
+  'icons/apple-touch-icon.png',
+  'sfx/arco.ogg',
+  'sfx/bivacco.ogg',
+  'sfx/caduta.ogg',
+  'sfx/campane.ogg',
+  'sfx/catene.ogg',
+  'sfx/corno.ogg',
+  'sfx/corvi.ogg',
+  'sfx/cura.ogg',
+  'sfx/esplosione.ogg',
+  'sfx/evocazione.ogg',
+  'sfx/ferita.ogg',
+  'sfx/fulmine.ogg',
+  'sfx/fuoco.ogg',
+  'sfx/gelo.ogg',
+  'sfx/gocce.ogg',
+  'sfx/lupi.ogg',
+  'sfx/necromanzia.ogg',
+  'sfx/passi.ogg',
+  'sfx/pioggia.ogg',
+  'sfx/porta-cigolante.ogg',
+  'sfx/portale.ogg',
+  'sfx/risata-malvagia.ogg',
+  'sfx/scudo.ogg',
+  'sfx/spade.ogg',
+  'sfx/tamburi.ogg',
+  'sfx/taverna.ogg',
+  'sfx/teletrasporto.ogg',
+  'sfx/tuono.ogg',
+  'sfx/urlo-di-guerra.ogg',
+  'sfx/veleno.ogg',
+  'sfx/vento.ogg',
+  'sfx/vittoria.ogg'
 ];
 
 // I file vengono sempre scaricati freschi (senza la cache del browser):

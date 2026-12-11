@@ -1,7 +1,15 @@
-# DM Companion — versione 2.3.1
+# DM Companion — versione 2.5
 
 L'app per il Dungeon Master: campagne e one shot, sessioni scritte con i bottoni scorciatoia, PNG generati al volo, la galassia dei collegamenti, il combattimento, musiche ed effetti sonori.
 Funziona sul tablet come un'app vera (icona, schermo intero, anche senza internet), in orizzontale e in verticale.
+
+## Novità della 2.5
+
+- **Effetti già inclusi**: i 32 suoni del launchpad sono dentro l'app (cartella `sfx`) e funzionano subito, anche offline. Se carichi un tuo suono su un pad, usa il tuo; nel pad, «Torna al suono incluso» rimette quello originale.
+
+## Novità della 2.4
+
+- **Pacchetto di effetti**: in Musiche › Launchpad tocca «Pacchetto» e scegli un file .zip (o più file audio): ogni suono va da solo sul pad con lo stesso nome (es. «Spade.ogg» → pad «Spade»). Funziona con il pacchetto «Effetti DM Companion» e con qualsiasi file che rinomini come un pad.
 
 ## Novità della 2.3
 
