@@ -611,7 +611,7 @@ dialog:has(.add-grid) { width: min(620px, calc(100vw - 32px)); }
   .scenes .cap, .scenes .hint { display: none; }
   .scene-item { min-width: 170px; }
   .scenes .btn { width: auto; flex-shrink: 0; }
-  .gx { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) 230px; }
+  .gx { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1.1fr) minmax(0, 1fr); }
   .png-page { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1.4fr); }
   .png-cats { grid-row: 1; }
   .png-list { grid-row: 1; grid-column: 2; }
