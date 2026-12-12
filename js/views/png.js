@@ -16,8 +16,21 @@
   let query = '';
   let lastCid = null;
 
-  const camp = () => Store.curCampaign();
-  const world = () => camp().world;
+  // di chi sono i PNG: la one shot che stai giocando (senza galassia) oppure una campagna
+  let forced = null;
+  function owner() {
+    try { const f = sessionStorage.getItem('dmc-png-owner'); if (f) { sessionStorage.removeItem('dmc-png-owner'); forced = f; } } catch (x) {}
+    const k = forced && Store.owner(forced) ? forced : Store.ownerKey();
+    return k && k[0] === 'o' && Store.owner(k) ? 'o:' + k.slice(2) : 'c:' + ((Store.owner(k) && k[0] === 'c' ? Store.owner(k) : Store.curCampaign()) || {}).id;
+  }
+  const camp = () => Store.owner(owner());
+  const isOS = () => owner()[0] === 'o';
+  function world() {
+    const c = camp();
+    if (c.world) return c.world;
+    if (!c.npcs) c.npcs = { entities: [], links: [] };   // one shot: solo l'elenco dei PNG
+    return c.npcs;
+  }
   const ent = (id) => world().entities.find((e) => e.id === id);
   const pngOf = (g) => ({ cat: g.cat, race: g.race, age: g.age, asp: g.asp, car: g.car, par: g.par, agg: g.agg, shop: g.shop, items: (g.items || []).map((x) => [...x]) });
   function toGen(e) {
@@ -37,7 +50,7 @@
   }
   function ensure() {
     const c = camp();
-    if (c && c.id !== lastCid) { lastCid = c.id; gen = null; savedId = null; locks = {}; editing = null; }
+    if (c && owner() !== lastCid) { lastCid = owner(); gen = null; savedId = null; locks = {}; editing = null; }
     try {
       const f = sessionStorage.getItem('dmc-focus');
       const e = f && ent(f);
@@ -72,13 +85,13 @@
         <div class="row"><span style="color: ${t[1]}; display: flex">${icon('shop', 20)}</span><div class="grow h-serif" style="font-size: 21px">${esc(gen.shop)}</div>${lockBtn('shop')}</div>
         ${(gen.items || []).map((it) => `<div class="shop-row"><span>${esc(it[0])}</span><span class="price">${esc(it[1])}</span></div>`).join('') || '<div class="muted" style="font-size: 14px">Nessun articolo.</div>'}
       </div>
-      <div class="png-galaxy">
+      ${isOS() ? '' : `<div class="png-galaxy">
         <div class="row"><span style="color: var(--purple); display: flex">${icon('galaxy', 18)}</span>
           <div class="grow cap" style="color: var(--purple)">Nella galassia · ${saved ? n + (n === 1 ? ' collegamento' : ' collegamenti') : 'non ancora'}</div>
           ${saved ? `<button type="button" class="btn small" data-action="png-galaxy" style="border-color: var(--purple)">Vedi nella galassia</button>` : ''}</div>
         <div class="row" style="flex-wrap: wrap; gap: 6px">${links}</div>
         <div class="muted" style="font-size: 12px">${!saved ? 'Salvalo nella campagna: comparirà subito anche nella galassia.' : n ? 'I collegamenti si modificano dalla galassia.' : 'Nessun collegamento: aggiungili dalla galassia con «+ Collega».'}</div>
-      </div>`;
+      </div>`}`;
   }
 
   function editCard() {
@@ -120,7 +133,9 @@
       const alive = list.filter((e) => !e.dead).length, nd = list.length - alive;
       const q = query.trim().toLowerCase();
       const shown = list.filter((e) => !q || e.name.toLowerCase().includes(q) || (e.png && DATA.CATS[e.png.cat] && DATA.CATS[e.png.cat][0].toLowerCase().includes(q)));
-      const camps = S().campaigns.filter((x) => !x.archived || x.id === c.id);
+      const own = owner();
+      const camps = [...S().campaigns.filter((x) => !x.archived || 'c:' + x.id === own).map((x) => ['c:' + x.id, 'PNG · ' + x.title]),
+        ...S().oneshots.map((x) => ['o:' + x.id, 'PNG · One shot · ' + (x.title || 'Senza titolo')])];
       return `<div class="png-page">
         <section class="pnl png-cats" aria-label="Scegli il tipo di PNG">
           <div><div class="h-serif" style="font-size: 24px">Mi serve un…</div>
@@ -140,7 +155,7 @@
                 : `<div class="row" style="gap: 8px; min-width: 0"><div class="h-serif ellipsis png-name" style="${dead ? 'text-decoration: line-through; opacity: .6' : ''}">${esc(gen.name)}</div>${lockBtn('name')}</div>`}
               ${dead ? '<span class="dead-tag">† Deceduto</span>' : ''}
             </div>
-            ${editing ? `<button type="button" class="btn" data-action="pe-cancel">Annulla</button><button type="button" class="btn primary" data-action="pe-save">Salva modifiche</button>`
+            ${editing ? `${saved ? '<button type="button" class="btn danger" data-action="png-del">' + icon('trash', 16) + ' Elimina PNG</button>' : ''}<button type="button" class="btn" data-action="pe-cancel">Annulla</button><button type="button" class="btn primary" data-action="pe-save">Salva modifiche</button>`
               : `<button type="button" class="icon-btn boxed" data-action="png-edit" aria-label="Modifica questo PNG">${icon('edit', 20)}</button>
                  <button type="button" class="icon-btn boxed${dead ? ' dead-on' : ''}" data-action="png-dead" aria-pressed="${dead}" aria-label="${dead ? 'Riporta in vita' : 'Segna come deceduto'}" title="${dead ? 'Riporta in vita' : 'Deceduto'}">${icon('skull', 20)}</button>
                  <button type="button" class="btn primary" data-action="png-roll"${gen.cat ? '' : ' disabled'}>${icon('refresh', 18)} Rigenera</button>`}
@@ -148,13 +163,13 @@
           <div class="png-body scroll">${editing ? editCard() : viewCard(C, t, saved, dead)}</div>
           <div class="png-foot">
             <div class="grow muted" style="font-size: 12px; line-height: 1.4">Il lucchetto blocca una parte: «Rigenera» cambia solo il resto.</div>
-            <button type="button" class="btn ${saved ? 'saved' : 'primary-outline'}" data-action="png-save"${saved || !gen.cat ? ' disabled' : ''}>${saved ? icon('check', 16) + ' Salvato' : 'Salva nella campagna'}</button>
+            <button type="button" class="btn ${saved ? 'saved' : 'primary-outline'}" data-action="png-save"${saved || !gen.cat ? ' disabled' : ''}>${saved ? icon('check', 16) + ' Salvato' : (isOS() ? 'Salva nella one shot' : 'Salva nella campagna')}</button>
           </div>
         </section>
         <section class="pnl png-list" aria-label="PNG salvati">
           <div>
-            <label class="camp-pick"><span class="sr">Campagna</span><select data-input="png-camp">${camps.map((x) => `<option value="${x.id}"${x.id === c.id ? ' selected' : ''}>PNG · ${esc(x.title)}</option>`).join('')}</select></label>
-            <div class="muted" style="font-size: 13px">${alive} vivi${nd ? ' · ' + nd + (nd === 1 ? ' deceduto' : ' deceduti') : ''} in questa campagna</div>
+            <label class="camp-pick"><span class="sr">Campagna</span><select data-input="png-camp">${camps.map(([k, l]) => `<option value="${k}"${k === own ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+            <div class="muted" style="font-size: 13px">${alive} vivi${nd ? ' · ' + nd + (nd === 1 ? ' deceduto' : ' deceduti') : ''} in ${isOS() ? 'questa one shot' : 'questa campagna'}</div>
           </div>
           <label class="search small">${icon('search', 16)}<input type="search" data-input="png-q" value="${esc(query)}" placeholder="Cerca per nome o mestiere"></label>
           <div class="scroll list-col">
@@ -183,7 +198,7 @@
   });
   App.onChange({
     'pe-cat': (el) => { editing.cat = el.value; },
-    'png-camp': (el) => { S().curCampaign = el.value; Store.save(); App.render(); }
+    'png-camp': (el) => { forced = el.value; if (el.value[0] === 'c') { S().curCampaign = el.value.slice(2); Store.save(); } App.render(); }
   });
 
   App.act({
@@ -223,7 +238,7 @@
       const id = 'p' + Store.uid();
       world().entities.unshift({ id, type: 'png', name: gen.name, desc: gen.car + ' ' + C[0] + ' · ' + gen.shop + '.', png: pngOf(gen) });
       savedId = id; Store.save(); App.render();
-      App.toast('Salvato: lo trovi anche nella galassia');
+      App.toast(isOS() ? 'Salvato nella one shot' : 'Salvato: lo trovi anche nella galassia');
     },
     'png-dead': () => {
       if (!savedId) {
@@ -238,9 +253,22 @@
     },
     'png-open': (el) => { const e = ent(el.dataset.id); if (e) { openSaved(e); App.render(false); } },
     'png-new': () => { savedId = null; locks = {}; editing = null; gen = roll(cat, {}); App.render(); },
-    'png-galaxy': () => { try { sessionStorage.setItem('dmc-focus', savedId); } catch (e) {} App.go('#/galassia/' + camp().id); },
+    'png-galaxy': () => {
+      if (isOS()) return; try { sessionStorage.setItem('dmc-focus', savedId); } catch (e) {} App.go('#/galassia/' + camp().id); },
     'png-edit': () => { editing = { ...gen, cat: gen.cat || 'loc', items: (gen.items || []).map((x) => [...x]) }; App.render(); },
     'pe-cancel': () => { editing = null; App.render(); },
+    'png-del': (el) => {
+      const w = world(), id = savedId;
+      const i = w.entities.findIndex((e) => e.id === id); if (i < 0) return;
+      const e = w.entities[i];
+      if (!App.confirmTap(el, 'Sicuro? Tocca ancora')) return;
+      w.entities.splice(i, 1);
+      const removed = w.links.filter((l) => l[0] === id || l[1] === id);
+      w.links = w.links.filter((l) => l[0] !== id && l[1] !== id);
+      editing = null; savedId = null; gen = roll(cat, {}); locks = {};
+      Store.save(); App.render();
+      App.toast(isOS() ? `«${e.name}» eliminato` : `«${e.name}» eliminato, anche dalla galassia`, { ms: 6000, undo: () => { w.entities.splice(i, 0, e); w.links.push(...removed); savedId = e.id; gen = toGen(e); Store.save(); App.render(); } });
+    },
     'pe-add': () => { editing.items.push(['Nuovo articolo', '1 mo']); App.render(); },
     'pe-rm': (el) => { editing.items.splice(+el.dataset.i, 1); App.render(); },
     'pe-save': () => {

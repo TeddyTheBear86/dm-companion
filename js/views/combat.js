@@ -222,11 +222,11 @@
 
   function addDialog() {
     const c = Store.owner(S().combat.own);
-    const pngs = c && c.world ? c.world.entities.filter((e) => e.type === 'png' && !e.dead) : [];
+    const pngs = c && (c.world || c.npcs) ? (c.world || c.npcs).entities.filter((e) => e.type === 'png' && !e.dead) : [];
     App.openDialog(`<h2>Aggiungi al combattimento</h2><div class="dlg-body">
       <div class="cap">Mostri comuni</div>
       <div class="add-grid">${DATA.MONSTERS.map((m, i) => `<button type="button" class="add-opt" data-action="cb-addmon" data-i="${i}"><strong>${esc(m[0])}</strong><span class="muted">CA ${m[1]} · PF ${m[2]}</span></button>`).join('')}</div>
-      ${pngs.length ? `<div class="cap">PNG della campagna</div><div class="add-grid">${pngs.map((e) => `<button type="button" class="add-opt" data-action="cb-addpng" data-id="${e.id}"><strong>${esc(e.name)}</strong><span class="muted">${e.png && DATA.CATS[e.png.cat] ? esc(DATA.CATS[e.png.cat][0]) : 'PNG'}</span></button>`).join('')}</div>` : ''}
+      ${pngs.length ? `<div class="cap">${S().combat.own[0] === 'o' ? 'PNG della one shot' : 'PNG della campagna'}</div><div class="add-grid">${pngs.map((e) => `<button type="button" class="add-opt" data-action="cb-addpng" data-id="${e.id}"><strong>${esc(e.name)}</strong><span class="muted">${e.png && DATA.CATS[e.png.cat] ? esc(DATA.CATS[e.png.cat][0]) : 'PNG'}</span></button>`).join('')}</div>` : ''}
       <div class="cap">Personalizzato</div>
       <div class="row" style="gap: 8px; align-items: flex-end; flex-wrap: wrap">
         <label class="field grow"><span>Nome</span><input class="input" id="dlg-name" placeholder="Es. Capo dei banditi" maxlength="30"></label>
@@ -292,7 +292,7 @@
     'cb-add': () => addDialog(),
     'cb-addmon': (el) => { const m = DATA.MONSTERS[+el.dataset.i]; addRows({ name: m[0], ca: m[1], hp: m[2], notes: m[3] }, 1, 'mon'); },
     'cb-addpng': (el) => {
-      const c = Store.owner(S().combat.own), e = c && c.world && c.world.entities.find((x) => x.id === el.dataset.id);
+      const c = Store.owner(S().combat.own), e = c && (c.world || c.npcs) && (c.world || c.npcs).entities.find((x) => x.id === el.dataset.id);
       if (e) addRows({ name: e.name, ca: 10, hp: 8, notes: e.desc || '' }, 1, 'png');
     },
     'cb-addcustom': () => {

@@ -323,7 +323,7 @@
     'gx-zoom': (el) => zoom(+el.dataset.f),
     'gx-center': () => { Object.assign(G.v, { scale: 1, panX: 0, panY: 0, sel: null }); heat(0.4); rebuild(); refreshSide(); },
     'gx-openplace': (el) => { try { sessionStorage.setItem('dmc-place-focus', el.dataset.id); sessionStorage.setItem('dmc-place-owner', 'c:' + G.c.id); } catch (e) {} S().curCampaign = G.c.id; Store.save(); App.go('#/luoghi'); },
-    'gx-openpng': (el) => { try { sessionStorage.setItem('dmc-focus', el.dataset.id); } catch (e) {} S().curCampaign = G.c.id; Store.save(); App.go('#/png'); },
+    'gx-openpng': (el) => { try { sessionStorage.setItem('dmc-focus', el.dataset.id); sessionStorage.setItem('dmc-png-owner', 'c:' + G.c.id); } catch (e) {} S().curCampaign = G.c.id; Store.save(); App.go('#/png'); },
     'gx-unlink': (el) => {
       const L = W().links, i = L.findIndex((l) => l[0] === el.dataset.a && l[1] === el.dataset.b);
       if (i < 0) return;

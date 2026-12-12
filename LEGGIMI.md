@@ -1,7 +1,15 @@
-# DM Companion — versione 2.5
+# DM Companion — versione 2.5.2
 
 L'app per il Dungeon Master: campagne e one shot, sessioni scritte con i bottoni scorciatoia, PNG generati al volo, la galassia dei collegamenti, il combattimento, musiche ed effetti sonori.
 Funziona sul tablet come un'app vera (icona, schermo intero, anche senza internet), in orizzontale e in verticale.
+
+## Novità della 2.5.2
+
+- **One shot senza galassia, anche per i PNG**: mentre giochi una one shot, la pagina PNG mostra e salva i PNG della one shot, senza galassia né collegamenti. Nel combattimento della one shot compaiono i suoi PNG. Il menu in alto nella pagina PNG permette di passare a quelli di una campagna.
+
+## Novità della 2.5.1
+
+- **Eliminare un PNG**: nella pagina PNG apri il PNG, tocca la matita e poi «Elimina PNG» (due tocchi). Sparisce anche dalla galassia; per qualche secondo puoi toccare «Annulla».
 
 ## Novità della 2.5
 
