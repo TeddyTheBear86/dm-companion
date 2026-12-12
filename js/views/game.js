@@ -40,6 +40,7 @@
             </div>
             <h1>${esc(doc.title)}</h1>
             <div class="story-sub">${esc(doc.sub)}</div>
+            ${doc.kind === 'oneshot' && doc.o.synopsis ? `<p class="story-syn">${esc(doc.o.synopsis)}</p>` : ''}
           </div>
           <div class="story-nav">
             <button type="button" data-action="text-size" data-d="-1" aria-label="Testo più piccolo" style="font-size: 14px; font-weight: 700">A−</button>

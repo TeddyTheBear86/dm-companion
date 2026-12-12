@@ -83,6 +83,8 @@
               <strong class="ellipsis">${k + 1} · ${esc(s.title.replace(/^Scena \d+\s*—\s*/, '') || 'Senza titolo')}</strong><span class="muted">${esc(summary(s))}</span></button>`).join('')}
             <button type="button" class="btn dashed" data-action="scene-add">${icon('plus', 18)} Nuova scena</button>
             ${d.scenes.length > 1 ? `<button type="button" class="btn small danger" data-action="scene-del">Elimina questa scena</button>` : ''}
+            ${ctx.kind === 'o' ? `<div class="cap" style="margin-top: 6px">Sinossi</div>
+              <button type="button" class="syn-edit" data-action="os-details">${d.synopsis ? esc(d.synopsis) : '<span class="muted">Tocca per scrivere la sinossi…</span>'}</button>` : ''}
             ${ctx.kind === 'o' ? `<div class="cap" style="margin-top: 6px">Giocatori · ${(d.pcs || []).length}</div>${Views.partyList(d.pcs || (d.pcs = []), 'o:' + d.id)}` : ''}
             <div class="hint">Tocca un blocco per selezionarlo: B e I lo rendono grassetto o corsivo, e i bottoni <strong>Inserisci</strong> aggiungono il box subito dopo.</div>
           </aside>
@@ -206,7 +208,7 @@
             <label class="field grow"><span>Livello</span><input class="input" id="dlg-level" type="number" min="1" max="20" value="${esc(o.level)}"></label>
             <label class="field grow"><span>Durata</span><input class="input" id="dlg-dur" value="${esc(o.duration)}"></label>
           </div>
-          <label class="field"><span>Sinossi</span><textarea class="input area" id="dlg-syn" rows="3">${esc(o.synopsis || '')}</textarea></label>
+          <label class="field"><span>Sinossi</span><textarea class="input area" id="dlg-syn" rows="5" placeholder="Di cosa parla, dove inizia, qual è il colpo di scena…">${esc(o.synopsis || '')}</textarea></label>
           <div class="field"><span>Colore e simbolo</span>
             <div class="colors">${['amber', 'red', 'green', 'blue', 'purple'].map((x) => `<button type="button" data-action="dlg-pick" data-k="color" data-v="${x}" aria-pressed="${x === o.color}" aria-label="${x}" style="background: ${TINTS[x][1]}"></button>`).join('')}</div>
             <div class="icon-row" style="margin-top: 8px">${SYM.map((x) => `<button type="button" class="icon-pick" data-action="dlg-pick" data-k="icon" data-v="${x}" aria-pressed="${x === o.icon}" aria-label="${x}">${icon(x, 22, 1.6)}</button>`).join('')}</div>

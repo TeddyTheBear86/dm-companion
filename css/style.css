@@ -605,8 +605,7 @@ dialog:has(.add-grid) { width: min(620px, calc(100vw - 32px)); }
 /* tablet in verticale o schermi stretti */
 @media (orientation: portrait), (max-width: 900px) {
   .camp-detail { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
-  .camp-aside { max-height: 210px; }
-  .camp-aside .camp-art { display: none; }
+  .camp-aside { max-height: none; }
   .editor { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
   .scenes { flex-direction: row; overflow-x: auto; max-height: none; align-items: stretch; }
   .scenes .cap, .scenes .hint { display: none; }
@@ -712,3 +711,35 @@ dialog.photo { width: min(900px, calc(100vw - 32px)); }
 .lg-inside { color: var(--amber); height: auto; min-height: 44px; padding: 6px 12px; white-space: normal; flex-direction: column; gap: 0; flex-shrink: 0; }
 .lg-inside .muted { font-size: 11px; font-weight: 500; }
 .lg-detail > * { flex-shrink: 0; }
+
+/* 2.6 — sinossi */
+.syn { margin: 0; font-size: 14px; line-height: 1.5; color: var(--soft); white-space: pre-line; }
+.clamp3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.os-grid { grid-auto-rows: minmax(250px, auto); }
+.card-grid { grid-auto-rows: minmax(320px, auto); }
+.syn-panel { padding: 10px 14px; flex-shrink: 0; }
+.syn-panel summary { cursor: pointer; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; list-style: none; min-height: 32px; }
+.syn-panel summary::-webkit-details-marker { display: none; }
+.syn-panel summary span { font-size: 12px; }
+.syn-panel .syn { margin-top: 6px; max-height: 140px; overflow-y: auto; }
+.syn-edit { text-align: left; border: 1px dashed var(--line2); border-radius: 10px; background: transparent; padding: 8px 10px; font-size: 13px; line-height: 1.45; color: var(--soft); white-space: pre-line; max-height: 120px; overflow: hidden; flex-shrink: 0; }
+@media (max-height: 720px) { .card-grid { grid-auto-rows: minmax(270px, auto); } .os-grid { grid-auto-rows: minmax(220px, auto); } }
+.story-syn { margin: 8px 0 0; max-width: 62ch; font-family: var(--story-face); font-style: italic; font-size: 16px; line-height: 1.5; color: var(--paper-muted); white-space: pre-line; }
+
+/* 2.7 — verticale */
+.camp-sum { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.camp-info, .camp-party { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.camp-party { gap: 8px; }
+@media (orientation: portrait), (max-width: 900px) {
+  .camp-detail { grid-template-rows: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+  .camp-aside { display: flex; flex-direction: column; overflow: hidden; }
+  .camp-aside .camp-art { height: 56px !important; }
+  .camp-aside .camp-art svg { width: 40px; height: 40px; }
+  .camp-sum { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; padding: 14px 16px; }
+  .camp-info, .camp-party { overflow-y: auto; }
+  .camp-party { border-left: 1px solid var(--line); padding-left: 18px; }
+}
+@media (orientation: portrait) {
+  .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(380px, auto); }
+  .card-grid .camp-art { height: 130px; }
+}

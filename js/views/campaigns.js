@@ -44,7 +44,8 @@
               <div class="camp-body">
                 <h2 class="h-serif" style="font-size: 25px">${esc(c.title)}</h2>
                 <div style="font-size: 14px; color: var(--soft)">${esc(chapter)} · ${c.sessions.length} sessioni</div>
-                <div class="muted" style="font-size: 14px">${next ? 'Prossima: ' + App.fmtDate(next.date, true) : 'Nessuna sessione in programma'}</div>
+                ${c.desc ? `<p class="syn clamp3">${esc(c.desc)}</p>` : ''}
+                <div class="muted" style="font-size: 13px">${next ? 'Prossima: ' + App.fmtDate(next.date, true) : 'Nessuna sessione in programma'}</div>
                 <div class="row" style="margin-top: auto; justify-content: space-between">
                   <div class="row" style="gap: 0">${c.pcs.slice(0, 5).map((p) => `<span class="avatar mini">${esc((p.name || '?')[0])}</span>`).join('')}</div>
                   <span style="color: ${t[1]}">${icon('arrow', 22)}</span>
@@ -79,15 +80,19 @@
         <div class="camp-detail">
           <aside class="pnl camp-aside scroll">
             <div class="camp-art" style="height: 120px; background: ${t[0]}; color: ${t[1]}">${sym(c.icon, 64, 1.2)}</div>
-            <div style="padding: 16px 18px; display: flex; flex-direction: column; gap: 14px">
-              <p style="margin: 0; font-size: 14px; line-height: 1.5; color: var(--soft)">${esc(c.desc || 'Nessuna premessa.')}</p>
+            <div class="camp-sum">
+              <div class="camp-info">
+              <div><div class="cap">Premessa</div><p class="syn" style="margin-top: 4px">${c.desc ? esc(c.desc) : '<span class="muted">Nessuna premessa: aggiungila con la matita in alto.</span>'}</p></div>
               <div class="stats3">
                 <div><strong>${c.sessions.length}</strong><span>Sessioni</span></div>
                 <div><strong>${c.chapters.length}</strong><span>Capitoli</span></div>
                 <div><strong>${c.world.entities.length}</strong><span>Elementi</span></div>
               </div>
+              </div>
+              <div class="camp-party">
               <div class="cap">Giocatori · ${c.pcs.length}</div>
               ${Views.partyList(c.pcs, 'c:' + c.id)}
+              </div>
             </div>
           </aside>
           <section style="display: flex; flex-direction: column; gap: 12px; min-height: 0">
@@ -291,7 +296,8 @@
           ${list.length ? list.map((o, i) => {
             const t = TINTS[o.color] || TINTS.blue;
             const inner = `<div class="os-art" style="background: ${t[0]}; color: ${t[1]}">${sym(o.icon, 60, 1.3)}<span class="chip" style="position: absolute; top: 12px; right: 12px; background: var(--bg); color: ${t[1]}">${esc(o.genre)}</span></div>
-              <div class="os-body"><div class="h-serif" style="font-size: 21px">${esc(o.title)}</div>
+              <div class="os-body"><div class="h-serif" style="font-size: 21px">${esc(o.title || 'Senza titolo')}</div>
+                ${o.synopsis ? `<p class="syn clamp3" style="font-size: 13px">${esc(o.synopsis)}</p>` : ''}
                 <div class="row" style="margin-top: auto; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--soft)">
                   <span class="tag">Liv. ${esc(o.level)}</span><span class="tag">${esc(o.duration)}</span>${o.pcs && o.pcs.length ? `<span class="tag">${o.pcs.length} ${o.pcs.length === 1 ? 'giocatore' : 'giocatori'}</span>` : ''}</div></div>`;
             if (editShots) return `<div class="os-card pnl jiggle" style="animation-delay: ${(i % 3) * -0.09}s">${inner}<button type="button" class="del-x" data-action="os-del" data-oid="${o.id}" aria-label="Elimina ${esc(o.title)}">×</button></div>`;
